@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.BuildConfig
+import com.nuvio.tv.core.debrid.EasyDebridAccountClient
 import com.nuvio.tv.core.cloud.AllDebridCloudLibraryProviderApi
 import com.nuvio.tv.core.cloud.DebridLinkCloudLibraryProviderApi
 import com.nuvio.tv.R
@@ -231,6 +232,7 @@ class DebridSettingsViewModel @Inject constructor(
             when (DebridProviders.byId(providerId)?.id) {
                 DebridProviders.ALL_DEBRID_ID -> allDebridApi.validateApiKey(apiKey)
                 DebridProviders.DEBRID_LINK_ID -> debridLinkApi.validateApiKey(apiKey)
+                DebridProviders.EASY_DEBRID_ID -> EasyDebridAccountClient.validateApiKey(apiKey)
                 DebridProviders.REAL_DEBRID_ID -> {
                     val response = realDebridApi.getUser("Bearer $apiKey")
                     response.body()?.close()
@@ -402,6 +404,7 @@ data class DebridSettingsUiState(
     val realDebridApiKey: String = "",
     val allDebridApiKey: String = "",
     val debridLinkApiKey: String = "",
+    val easyDebridApiKey: String = "",
     val preferredResolverProviderId: String = "",
     val instantPlaybackPreparationLimit: Int = 0,
     val streamMaxResults: Int = 0,
@@ -424,7 +427,8 @@ data class DebridSettingsUiState(
             DebridProviders.PREMIUMIZE_ID to premiumizeApiKey,
             DebridProviders.REAL_DEBRID_ID to realDebridApiKey,
             DebridProviders.ALL_DEBRID_ID to allDebridApiKey,
-            DebridProviders.DEBRID_LINK_ID to debridLinkApiKey
+            DebridProviders.DEBRID_LINK_ID to debridLinkApiKey,
+            DebridProviders.EASY_DEBRID_ID to easyDebridApiKey
         )
 
     val hasAnyApiKey: Boolean
@@ -472,6 +476,7 @@ data class DebridSettingsUiState(
         realDebridApiKey = settings.realDebridApiKey,
         allDebridApiKey = settings.allDebridApiKey,
         debridLinkApiKey = settings.debridLinkApiKey,
+        easyDebridApiKey = settings.easyDebridApiKey,
         preferredResolverProviderId = settings.preferredResolverProviderId,
         instantPlaybackPreparationLimit = settings.instantPlaybackPreparationLimit,
         streamMaxResults = settings.streamMaxResults,
