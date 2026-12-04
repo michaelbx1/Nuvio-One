@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -92,6 +94,7 @@ fun AuthQrSignInScreen(
     onContinue: (() -> Unit)? = null,
     viewModel: AccountViewModel = hiltViewModel()
 ) {
+    val mobileEdition = BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
     val uiState by viewModel.uiState.collectAsState()
     val fullAccount = uiState.authState as? AuthState.FullAccount
     val isSignedIn = fullAccount != null
@@ -177,7 +180,19 @@ fun AuthQrSignInScreen(
             .background(Color.Black)
             .authGradientBackground()
     ) {
-        Row(
+        if (mobileEdition) {
+            AuthQrLoginPane(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 64.dp, bottom = 24.dp),
+                uiState = uiState,
+                isSignedIn = isSignedIn,
+                isOnboardingMode = isOnboardingMode,
+                useEmailLogin = useEmailLogin,
+                onSignIn = viewModel::signIn,
+                onRefreshOrSignOut = { if (isSignedIn) showSignOutConfirmation = true else viewModel.startQrLogin() },
+                onBackOrContinue = { if (isOnboardingMode) continueFromAuthScreen() else leaveAuthScreen() },
+                initialFocusRequester = loginFocusRequester
+            )
+        } else Row(
             modifier = Modifier
                 .fillMaxSize(),
         ) {
@@ -238,7 +253,7 @@ fun AuthQrSignInScreen(
     }
 
     LaunchedEffect(Unit) {
-        loginFocusRequester.requestFocusAfterFrames(frames = 3)
+        if (!mobileEdition) loginFocusRequester.requestFocusAfterFrames(frames = 3)
     }
 
     if (showSignOutConfirmation) {
@@ -326,10 +341,11 @@ private fun AuthQrLoginPane(
     onBackOrContinue: () -> Unit,
     initialFocusRequester: FocusRequester
 ) {
+    val mobileEdition = BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
     val focusEmail = useEmailLogin && !isSignedIn
     val focusMainAction = !focusEmail && !uiState.isLoading
     Column(
-        modifier = modifier.padding(horizontal = 48.dp),
+        modifier = modifier.padding(horizontal = if (mobileEdition) 20.dp else 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -372,7 +388,25 @@ private fun AuthQrLoginPane(
         }
 
         Spacer(modifier = Modifier.height(28.dp))
-        Row(
+        if (mobileEdition) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (isSignedIn || !useEmailLogin) {
+                    MobileAuthAction(
+                        text = when {
+                            isSignedIn -> stringResource(R.string.account_sign_out)
+                            uiState.isLoading -> stringResource(R.string.auth_qr_please_wait)
+                            else -> stringResource(R.string.auth_qr_refresh)
+                        }, enabled = !uiState.isLoading, onClick = onRefreshOrSignOut
+                    )
+                }
+                MobileAuthAction(
+                    text = if (isOnboardingMode) {
+                        if (isSignedIn) stringResource(R.string.auth_qr_continue) else stringResource(R.string.auth_qr_continue_without_account)
+                    } else stringResource(R.string.auth_qr_back),
+                    onClick = onBackOrContinue
+                )
+            }
+        } else Row(
             horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -433,6 +467,18 @@ private fun AuthQrLoginPane(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun MobileAuthAction(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxWidth().background(AuthSecondaryButtonBackground, RoundedCornerShape(16.dp))
+            .border(1.dp, AuthSecondaryButtonBorder, RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, color = AuthTextPrimary.copy(alpha = if (enabled) 1f else 0.5f), textAlign = TextAlign.Center)
     }
 }
 
@@ -674,6 +720,13 @@ private fun displayVerificationUri(value: String): String = value
 @Composable
 private fun AuthTermsAcknowledgement() {
     val context = LocalContext.current
+    if (BuildConfig.NUVIO_DEVICE_EDITION == "mobile") {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.auth_qr_terms_prefix), color = AuthTextSecondary, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.auth_qr_terms_link), modifier = Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://nuvio.tv/terms"))) }.padding(8.dp), color = AuthTextPrimary)
+        }
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
