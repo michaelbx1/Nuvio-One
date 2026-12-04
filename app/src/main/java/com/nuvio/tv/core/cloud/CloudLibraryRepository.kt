@@ -19,9 +19,10 @@ class CloudLibraryRepository @Inject constructor(
     torboxApi: TorboxCloudLibraryProviderApi,
     premiumizeApi: PremiumizeCloudLibraryProviderApi,
     realDebridApi: RealDebridCloudLibraryProviderApi,
-    allDebridApi: AllDebridCloudLibraryProviderApi
+    allDebridApi: AllDebridCloudLibraryProviderApi,
+    debridLinkApi: DebridLinkCloudLibraryProviderApi
 ) {
-    private val providerApis: List<CloudLibraryProviderApi> = listOf(torboxApi, premiumizeApi, realDebridApi, allDebridApi)
+    private val providerApis: List<CloudLibraryProviderApi> = listOf(torboxApi, premiumizeApi, realDebridApi, allDebridApi, debridLinkApi)
 
     suspend fun refresh(): CloudLibraryUiState {
         val settings = dataStore.settings.first()

@@ -21,7 +21,8 @@ data class DebridSettings(
     val streamPreferences: DebridStreamPreferences = DebridStreamPreferences(),
     val streamNameTemplate: String = DebridStreamFormatterDefaults.NAME_TEMPLATE,
     val streamDescriptionTemplate: String = DebridStreamFormatterDefaults.DESCRIPTION_TEMPLATE,
-    val allDebridApiKey: String = ""
+    val allDebridApiKey: String = "",
+    val debridLinkApiKey: String = ""
 ) {
     val hasAnyApiKey: Boolean
         get() = DebridProviders.configuredServices(this).isNotEmpty()
@@ -54,6 +55,7 @@ data class DebridSettings(
             DebridProviders.PREMIUMIZE_ID -> premiumizeApiKey
             DebridProviders.REAL_DEBRID_ID -> realDebridApiKey
             DebridProviders.ALL_DEBRID_ID -> allDebridApiKey
+            DebridProviders.DEBRID_LINK_ID -> debridLinkApiKey
             else -> ""
         }
     }

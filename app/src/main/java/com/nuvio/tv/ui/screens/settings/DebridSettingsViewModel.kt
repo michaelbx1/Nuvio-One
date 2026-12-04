@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.core.cloud.AllDebridCloudLibraryProviderApi
+import com.nuvio.tv.core.cloud.DebridLinkCloudLibraryProviderApi
 import com.nuvio.tv.R
 import com.nuvio.tv.core.debrid.DebridDeviceAuthorization
 import com.nuvio.tv.core.debrid.DebridDeviceAuthorizationTokenResult
@@ -52,7 +53,8 @@ class DebridSettingsViewModel @Inject constructor(
     private val torboxApi: TorboxApi,
     private val premiumizeApi: PremiumizeApi,
     private val realDebridApi: RealDebridApi,
-    private val allDebridApi: AllDebridCloudLibraryProviderApi
+    private val allDebridApi: AllDebridCloudLibraryProviderApi,
+    private val debridLinkApi: DebridLinkCloudLibraryProviderApi
 ) : ViewModel() {
     private var formatterServer: DebridFormatterConfigServer? = null
     private val logoBytes: ByteArray? by lazy { context.readAppLogoBytes() }
@@ -228,6 +230,7 @@ class DebridSettingsViewModel @Inject constructor(
         return try {
             when (DebridProviders.byId(providerId)?.id) {
                 DebridProviders.ALL_DEBRID_ID -> allDebridApi.validateApiKey(apiKey)
+                DebridProviders.DEBRID_LINK_ID -> debridLinkApi.validateApiKey(apiKey)
                 DebridProviders.REAL_DEBRID_ID -> {
                     val response = realDebridApi.getUser("Bearer $apiKey")
                     response.body()?.close()
@@ -398,6 +401,7 @@ data class DebridSettingsUiState(
     val premiumizeApiKey: String = "",
     val realDebridApiKey: String = "",
     val allDebridApiKey: String = "",
+    val debridLinkApiKey: String = "",
     val preferredResolverProviderId: String = "",
     val instantPlaybackPreparationLimit: Int = 0,
     val streamMaxResults: Int = 0,
@@ -419,7 +423,8 @@ data class DebridSettingsUiState(
             DebridProviders.TORBOX_ID to torboxApiKey,
             DebridProviders.PREMIUMIZE_ID to premiumizeApiKey,
             DebridProviders.REAL_DEBRID_ID to realDebridApiKey,
-            DebridProviders.ALL_DEBRID_ID to allDebridApiKey
+            DebridProviders.ALL_DEBRID_ID to allDebridApiKey,
+            DebridProviders.DEBRID_LINK_ID to debridLinkApiKey
         )
 
     val hasAnyApiKey: Boolean
@@ -466,6 +471,7 @@ data class DebridSettingsUiState(
         premiumizeApiKey = settings.premiumizeApiKey,
         realDebridApiKey = settings.realDebridApiKey,
         allDebridApiKey = settings.allDebridApiKey,
+        debridLinkApiKey = settings.debridLinkApiKey,
         preferredResolverProviderId = settings.preferredResolverProviderId,
         instantPlaybackPreparationLimit = settings.instantPlaybackPreparationLimit,
         streamMaxResults = settings.streamMaxResults,
