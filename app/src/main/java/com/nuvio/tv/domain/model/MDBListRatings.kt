@@ -10,7 +10,8 @@ data class MDBListRatings(
     val metacritic: Double? = null,
     val mal: Double? = null,
     val tomatoesCertified: Boolean = false,
-    val audienceCertified: Boolean = false
+    val audienceCertified: Boolean = false,
+    val metacriticUser: Double? = null
 ) {
     val tomatoesStatus: RottenTomatoesStatus?
         get() = when {
@@ -29,7 +30,7 @@ data class MDBListRatings(
         }
 
     fun isEmpty(): Boolean = trakt == null && imdb == null && tmdb == null &&
-        letterboxd == null && tomatoes == null && audience == null && metacritic == null && mal == null
+        letterboxd == null && tomatoes == null && audience == null && metacritic == null && mal == null && metacriticUser == null
 }
 
 enum class RottenTomatoesStatus {

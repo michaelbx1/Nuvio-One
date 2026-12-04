@@ -12,11 +12,12 @@ data class MDBListSettings(
     val showMetacritic: Boolean = true,
     val showMal: Boolean = true,
     val showOnHero: Boolean = false,
-    val ratingOrder: List<String> = DEFAULT_RATING_ORDER
+    val ratingOrder: List<String> = DEFAULT_RATING_ORDER,
+    val showMetacriticUser: Boolean = false
 ) {
     fun hasEnabledProviders(): Boolean =
         showTrakt || showImdb || showTmdb || showLetterboxd ||
-            showTomatoes || showAudience || showMetacritic || showMal
+            showTomatoes || showAudience || showMetacritic || showMal || showMetacriticUser
 
     /** Returns the rating order filtered to only include enabled providers. */
     fun enabledRatingOrder(): List<String> = ratingOrder.filter { provider ->
@@ -28,6 +29,7 @@ data class MDBListSettings(
             "tomatoes" -> showTomatoes
             "audience" -> showAudience
             "metacritic" -> showMetacritic
+            "metacriticuser" -> showMetacriticUser
             "mal" -> showMal
             else -> false
         }
@@ -36,7 +38,7 @@ data class MDBListSettings(
     companion object {
         val DEFAULT_RATING_ORDER = listOf(
             "imdb", "trakt", "tmdb", "tomatoes", "audience",
-            "letterboxd", "metacritic", "mal"
+            "letterboxd", "metacritic", "mal", "metacriticuser"
         )
     }
 }

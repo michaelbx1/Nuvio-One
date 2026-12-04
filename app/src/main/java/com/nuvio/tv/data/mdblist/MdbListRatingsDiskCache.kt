@@ -112,6 +112,7 @@ internal class MdbListRatingsDiskCache(
         entry.ratings.tomatoes?.let { put("tomatoes", it) }
         entry.ratings.audience?.let { put("audience", it) }
         entry.ratings.metacritic?.let { put("metacritic", it) }
+        entry.ratings.metacriticUser?.let { put("metacriticuser", it) }
         entry.ratings.mal?.let { put("mal", it) }
         if (entry.ratings.tomatoesCertified) put("tc", true)
         if (entry.ratings.audienceCertified) put("ac", true)
@@ -125,6 +126,7 @@ internal class MdbListRatingsDiskCache(
         tomatoes = obj.optDoubleOrNull("tomatoes"),
         audience = obj.optDoubleOrNull("audience"),
         metacritic = obj.optDoubleOrNull("metacritic"),
+        metacriticUser = obj.optDoubleOrNull("metacriticuser"),
         mal = obj.optDoubleOrNull("mal"),
         tomatoesCertified = obj.optBoolean("tc", false),
         audienceCertified = obj.optBoolean("ac", false)

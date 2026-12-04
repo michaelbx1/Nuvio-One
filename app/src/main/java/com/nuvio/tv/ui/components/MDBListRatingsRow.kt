@@ -76,10 +76,10 @@ private fun RatingBadge(
                     modifier = Modifier.size(squareIconSize)
                 )
             }
-            "metacritic" -> {
+            "metacritic", "metacriticuser" -> {
                 Image(
                     painter = painterResource(id = R.drawable.mdblist_metacritic),
-                    contentDescription = null,
+                    contentDescription = if (provider == "metacriticuser") "Metacritic Users" else "Metacritic Critics",
                     modifier = Modifier.size(squareIconSize)
                 )
             }
@@ -127,12 +127,14 @@ private fun getRatingValue(ratings: MDBListRatings, provider: String): Double? =
     "tomatoes" -> ratings.tomatoes
     "audience" -> ratings.audience
     "metacritic" -> ratings.metacritic
+    "metacriticuser" -> ratings.metacriticUser
     "mal" -> ratings.mal
     else -> null
 }
 
 private fun formatMDBListRating(provider: String, rating: Double): String {
     return when (provider) {
+        "metacriticuser" -> String.format("%.1f/10", rating)
         "imdb", "tmdb", "letterboxd" -> String.format("%.1f", rating)
         else -> {
             if (rating % 1.0 == 0.0) rating.toInt().toString() else String.format("%.1f", rating)

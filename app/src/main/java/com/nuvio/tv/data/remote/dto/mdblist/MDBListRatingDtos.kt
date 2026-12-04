@@ -30,11 +30,11 @@ data class MDBListMediaResponseDto(
             val source = when (rating.source) {
                 "popcorn", "audience", "tomatoesaudience" -> "audience"
                 "myanimelist", "mal" -> "mal"
-                "imdb", "trakt", "tmdb", "letterboxd", "tomatoes", "metacritic" -> rating.source
+                "imdb", "trakt", "tmdb", "letterboxd", "tomatoes", "metacritic", "metacriticuser" -> rating.source
                 else -> return@mapNotNull null
             }
             val maximum = when (source) {
-                "imdb", "mal" -> 10.0
+                "imdb", "mal", "metacriticuser" -> 10.0
                 "letterboxd" -> 5.0
                 else -> 100.0
             }
@@ -51,6 +51,7 @@ data class MDBListMediaResponseDto(
             tomatoes = values["tomatoes"],
             audience = values["audience"],
             metacritic = values["metacritic"],
+            metacriticUser = values["metacriticuser"],
             mal = values["mal"],
             tomatoesCertified = values["tomatoes"] != null && "certified-fresh" in keywordNames,
             audienceCertified = values["audience"] != null && "certified-hot" in keywordNames

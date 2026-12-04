@@ -573,6 +573,7 @@ private fun ratingProviderLabel(provider: String): String = when (provider) {
     "audience" -> "Audience Score"
     "letterboxd" -> "Letterboxd"
     "metacritic" -> "Metacritic"
+    "metacriticuser" -> "Metacritic Users"
     "mal" -> "MyAnimeList"
     else -> provider.replaceFirstChar { it.uppercase() }
 }
@@ -585,6 +586,7 @@ private fun isRatingProviderEnabled(state: MDBListSettingsUiState, provider: Str
     "audience" -> state.showAudience
     "letterboxd" -> state.showLetterboxd
     "metacritic" -> state.showMetacritic
+    "metacriticuser" -> state.showMetacriticUser
     "mal" -> state.showMal
     else -> false
 }
@@ -597,6 +599,7 @@ private fun toggleEventForProvider(provider: String, enabled: Boolean): MDBListS
     "audience" -> MDBListSettingsEvent.ToggleAudience(enabled)
     "letterboxd" -> MDBListSettingsEvent.ToggleLetterboxd(enabled)
     "metacritic" -> MDBListSettingsEvent.ToggleMetacritic(enabled)
+    "metacriticuser" -> MDBListSettingsEvent.ToggleMetacriticUser(enabled)
     "mal" -> MDBListSettingsEvent.ToggleMal(enabled)
     else -> null
 }

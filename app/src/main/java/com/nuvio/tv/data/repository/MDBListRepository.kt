@@ -94,6 +94,7 @@ class MDBListRepository internal constructor(
                 tomatoes = allRatings.tomatoes.takeIf { settings.showTomatoes },
                 audience = allRatings.audience.takeIf { settings.showAudience },
                 metacritic = allRatings.metacritic.takeIf { settings.showMetacritic },
+                metacriticUser = allRatings.metacriticUser.takeIf { settings.showMetacriticUser },
                 mal = allRatings.mal.takeIf { settings.showMal },
                 tomatoesCertified = settings.showTomatoes && allRatings.tomatoesCertified,
                 audienceCertified = settings.showAudience && allRatings.audienceCertified
@@ -104,7 +105,7 @@ class MDBListRepository internal constructor(
     }
 
     private fun MDBListSettings.hasEnabledProviders(): Boolean =
-        showTrakt || showImdb || showTmdb || showLetterboxd || showTomatoes || showAudience || showMetacritic || showMal
+        showTrakt || showImdb || showTmdb || showLetterboxd || showTomatoes || showAudience || showMetacritic || showMal || showMetacriticUser
 
     private suspend fun resolveMediaRef(
         meta: Meta,
