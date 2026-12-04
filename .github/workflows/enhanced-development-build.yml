@@ -2,7 +2,7 @@ name: Enhanced Development Build
 
 on:
   push:
-    branches: [nuvio-enhanced-development]
+    branches: [nuvio-enhanced-development, nuvio-device-editions]
   workflow_dispatch:
 
 permissions:
@@ -14,8 +14,12 @@ concurrency:
 
 jobs:
   full-debug-build:
-    name: Build fullDebug APK
+    name: Build ${{ matrix.edition }} fullDebug APK
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJSON(github.ref_name == 'nuvio-device-editions' && '["mobile","tv"]' || '["universal"]') }}
 
     steps:
       - name: Checkout
@@ -66,12 +70,17 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Test updater and build fullDebug APK
-        run: ./gradlew :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' :app:assembleFullDebug --stacktrace
+        run: ./gradlew :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' :app:assembleFullDebug -PnuvioDeviceEdition=${{ matrix.edition }} --stacktrace
+
+      - name: Stage edition APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/full/debug/app-full-universal-debug.apk dist/Nuvio-One-${{ matrix.edition }}-debug.apk
 
       - name: Upload fullDebug APK
         uses: actions/upload-artifact@v7
         with:
-          path: app/build/outputs/apk/full/debug/app-full-universal-debug.apk
+          path: dist/Nuvio-One-${{ matrix.edition }}-debug.apk
           archive: false
           if-no-files-found: error
           retention-days: 7
