@@ -20,7 +20,8 @@ data class DebridSettings(
     val streamCodecFilter: DebridStreamCodecFilter = DebridStreamCodecFilter.ANY,
     val streamPreferences: DebridStreamPreferences = DebridStreamPreferences(),
     val streamNameTemplate: String = DebridStreamFormatterDefaults.NAME_TEMPLATE,
-    val streamDescriptionTemplate: String = DebridStreamFormatterDefaults.DESCRIPTION_TEMPLATE
+    val streamDescriptionTemplate: String = DebridStreamFormatterDefaults.DESCRIPTION_TEMPLATE,
+    val allDebridApiKey: String = ""
 ) {
     val hasAnyApiKey: Boolean
         get() = DebridProviders.configuredServices(this).isNotEmpty()
@@ -52,6 +53,7 @@ data class DebridSettings(
             DebridProviders.TORBOX_ID -> torboxApiKey
             DebridProviders.PREMIUMIZE_ID -> premiumizeApiKey
             DebridProviders.REAL_DEBRID_ID -> realDebridApiKey
+            DebridProviders.ALL_DEBRID_ID -> allDebridApiKey
             else -> ""
         }
     }
