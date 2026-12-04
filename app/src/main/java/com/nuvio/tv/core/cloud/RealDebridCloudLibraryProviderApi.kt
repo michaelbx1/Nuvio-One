@@ -22,13 +22,30 @@ class RealDebridCloudLibraryProviderApi @Inject constructor(
                 for (row in rows) {
                     val id = row.id ?: continue
                     val name = row.filename ?: row.originalFilename ?: continue
-                    // File expansion is a separate integration step.
+                    val files = if (row.status == "downloaded") {
+                        val detail = api.getTorrentInfo("Bearer $apiKey", id)
+                        val info = detail.body()
+                        if (!detail.isSuccessful || info == null) emptyList()
+                        else {
+                            val selected = info.files.orEmpty().filter { it.selected == 1 }
+                            val matched = selected.size == info.links.orEmpty().size
+                            selected.mapNotNull { entry ->
+                                val fileId = entry.id?.toString() ?: return@mapNotNull null
+                                val filename = entry.displayName().takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                                CloudLibraryFile(
+                                    id = fileId, name = filename, sizeBytes = entry.bytes,
+                                    playable = matched && filename.substringAfterLast('.', "").lowercase() in
+                                        setOf("mkv", "mp4", "avi", "mov", "m4v", "webm", "ts", "m2ts", "mpg", "mpeg")
+                                )
+                            }
+                        }
+                    } else emptyList()
                     items.add(CloudLibraryItem(
                         providerId = provider.id, providerName = provider.displayName,
                         id = id, type = CloudLibraryItemType.Torrent, name = name,
                         status = row.status, sizeBytes = row.bytes,
                         progressFraction = row.progress?.coerceIn(0, 100)?.div(100f),
-                        files = emptyList()
+                        files = files
                     ))
                 }
                 if (rows.size < 100) break
