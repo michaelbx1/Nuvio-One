@@ -167,6 +167,14 @@ class RealDebridDirectDebridResolverTest {
             return Response.success("{}".toResponseBody())
         }
 
+        override suspend fun listTorrents(
+            authorization: String,
+            page: Int,
+            limit: Int
+        ): Response<List<RealDebridTorrentInfoDto>> {
+            error("Unexpected listTorrents call in direct resolver test")
+        }
+
         override suspend fun addMagnet(
             authorization: String,
             magnet: String
