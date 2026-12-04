@@ -460,12 +460,19 @@ if (livetvIsTestBuild) {
     android.sourceSets.getByName("release").res.srcDir("src/livetvTest/res")
 }
 
+// Optional device-specific packaging; default preserves the existing universal build.
+val nuvioDeviceEdition = providers.gradleProperty("nuvioDeviceEdition").orElse("universal").get()
+require(nuvioDeviceEdition in setOf("universal", "mobile", "tv")) {
+    "nuvioDeviceEdition must be universal, mobile, or tv"
+}
+android.defaultConfig.buildConfigField("String", "NUVIO_DEVICE_EDITION", buildConfigString(nuvioDeviceEdition))
+
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
         // -PlivetvDebugAppId=<id> installs a debug build next to another copy (own data, own icon).
         val debugAppId = (findProperty("livetvDebugAppId") as String?)?.takeIf { it.isNotBlank() } ?: "com.nuvio.livetv"
-        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else debugAppId)
+        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else if (nuvioDeviceEdition == "universal") debugAppId else "$debugAppId.$nuvioDeviceEdition")
     }
     // Live TV fork: release builds get their own app ID too, so they install next to official
     // Nuvio and update the fork's earlier builds in place.
@@ -474,7 +481,10 @@ androidComponents {
         // Test builds (-PlivetvTestBuild=true) get their own ID, so they install next to the
         // real app instead of replacing it.
         val testBuild = (findProperty("livetvTestBuild") as String?)?.toBoolean() == true
-        if (!isPlaystore) variant.applicationId.set(if (testBuild) "app.onetube.tv.test" else "app.onetube.tv")
+        if (!isPlaystore) {
+            val baseId = if (testBuild) "app.onetube.tv.test" else "app.onetube.tv"
+            variant.applicationId.set(if (nuvioDeviceEdition == "universal") baseId else "$baseId.$nuvioDeviceEdition")
+        }
     }
     // Only the full flavor ships the in-app updater.
     onVariants(selector().withFlavor("distribution" to "full")) { variant ->
