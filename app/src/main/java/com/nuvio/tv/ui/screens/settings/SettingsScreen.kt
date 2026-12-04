@@ -17,7 +17,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.tv.material3.Text
+import androidx.tv.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,6 +100,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -241,6 +245,8 @@ fun SettingsScreen(
     }
     val visibleSections = visibleCategories.map { category -> settingsSectionSpec(category) }
 
+    val isMobile = BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
+    var mobileDetail by rememberSaveable { mutableStateOf(SettingsLaunch.pendingCategory != null) }
     val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val isHorizonStyle = NuvioTheme.settingsUiStyle == SettingsUiStyle.HORIZON
     var selectedCategory by rememberSaveable {
@@ -397,7 +403,7 @@ fun SettingsScreen(
     // Back inside the options pane returns to the category rail before it leaves settings, the
     // way back inside a row returns to the start of that row. Anything the pane declares itself,
     // such as the integrations sub sections, composes later and so is asked first.
-    BackHandler(enabled = detailHasFocus) {
+    BackHandler(enabled = !isMobile && detailHasFocus) {
         // Cleared up front rather than after the request. The rail reports its own focus a frame
         // later, and until it does a second quick press would be consumed here again instead of
         // leaving settings. The result of the request is deliberately not read: either way this
@@ -424,6 +430,7 @@ fun SettingsScreen(
             SettingsSearchRoute.None -> {
                 allowDetailAutofocus = true
                 selectedCategory = result.category
+                if (isMobile) mobileDetail = true
                 pendingContentFocusCategory = result.category
                 pendingContentFocusRequestId += 1L
             }
@@ -450,6 +457,7 @@ fun SettingsScreen(
         // the first thing able to take focus. Landing there loses the user's place for a trip they
         // did not take through the rail. The saved flag says the pane was where they were, so aim
         // for it and leave the rail to the case where it really was the last thing focused.
+        if (isMobile) return@LaunchedEffect
         if (allowDetailAutofocus) {
             pendingContentFocusCategory = selectedCategory
             pendingContentFocusRequestId += 1L
@@ -459,6 +467,7 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(pendingContentFocusRequestId) {
+        if (isMobile) return@LaunchedEffect
         val category = pendingContentFocusCategory ?: return@LaunchedEffect
         delay(SETTINGS_DETAIL_FOCUS_DELAY_MS)
         // Asked once per frame until the pane takes focus or the window closes, rather than
@@ -476,6 +485,84 @@ fun SettingsScreen(
             focusManager.moveFocus(if (isHorizonStyle) FocusDirection.Down else FocusDirection.Right)
         }
         pendingContentFocusCategory = null
+    }
+
+    if (isMobile) {
+        BackHandler(enabled = mobileDetail && !showSettingsSearch) {
+            if (integrationSection != IntegrationSettingsSection.Hub) {
+                integrationSection = IntegrationSettingsSection.Hub
+            } else {
+                mobileDetail = false
+            }
+        }
+        Box(Modifier.fillMaxSize().background(NuvioTheme.colors.Background)) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                if (!mobileDetail) {
+                    Text("Settings", color = NuvioTheme.colors.TextPrimary, fontSize = 24.sp)
+                    LazyColumn(state = railListState, modifier = Modifier.fillMaxSize()) {
+                        item {
+                            Row(Modifier.fillMaxWidth().clickable { showSettingsSearch = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Search, contentDescription = null)
+                                Text("Search settings", modifier = Modifier.padding(start = 16.dp))
+                            }
+                        }
+                        itemsIndexed(visibleSections, key = { _, section -> section.category }) { _, section ->
+                            Row(Modifier.fillMaxWidth().clickable {
+                                selectedCategory = section.category
+                                integrationSection = IntegrationSettingsSection.Hub
+                                pendingPlaybackSection = null
+                                mobileDetail = true
+                            }.padding(vertical = 18.dp, horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                section.icon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(24.dp)) }
+                                Text(section.title, modifier = Modifier.weight(1f).padding(start = 16.dp), color = NuvioTheme.colors.TextPrimary)
+                                Text("›", color = NuvioTheme.colors.TextSecondary)
+                            }
+                        }
+                    }
+                } else {
+                    Text("‹ Settings", modifier = Modifier.fillMaxWidth().clickable {
+                        mobileDetail = false
+                        integrationSection = IntegrationSettingsSection.Hub
+                    }.padding(12.dp), color = NuvioTheme.colors.TextPrimary)
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        SettingsDetailPane(
+                        selectedCategory = selectedCategory,
+                        isEssentialMode = isEssentialMode,
+                        allowDetailAutofocus = false,
+                        initialPlaybackSection = pendingPlaybackSection,
+                        contentFocusRequesters = contentFocusRequesters,
+                        experienceModeViewModel = experienceModeViewModel,
+                        integrationSection = integrationSection,
+                        onSelectIntegrationSection = { section ->
+                            if (section != IntegrationSettingsSection.Hub) {
+                                integrationHubReturnSection = section
+                            }
+                            integrationSection = section
+                        },
+                        integrationHubReturnSection = integrationHubReturnSection,
+                        integrationHubFocusRequester = integrationHubFocusRequester,
+                        integrationDebridFocusRequester = integrationDebridFocusRequester,
+                        integrationTmdbFocusRequester = integrationTmdbFocusRequester,
+                        integrationMdbListFocusRequester = integrationMdbListFocusRequester,
+                        integrationAnimeSkipFocusRequester = integrationAnimeSkipFocusRequester,
+                        onNavigateToManageProfiles = onNavigateToManageProfiles,
+                        onNavigateToAddons = onNavigateToAddons,
+                        onNavigateToPlugins = onNavigateToPlugins,
+                        onNavigateToAuthQrSignIn = onNavigateToAuthQrSignIn,
+                        onNavigateToSupportersContributors = onNavigateToSupportersContributors,
+                        onNavigateToLicensesAttributions = onNavigateToLicensesAttributions,
+                        onNavigateToWatchParty = onNavigateToWatchParty,
+                        onNavigateToSportsTeams = onNavigateToSportsTeams
+                    )
+                    }
+                }
+            }
+            if (showSettingsSearch) {
+                SettingsSearchOverlay(sections = visibleSections, isEssentialMode = isEssentialMode,
+                    onDismiss = { showSettingsSearch = false }, onOpen = { result -> openSearchResult(result) })
+            }
+        }
+        return
     }
 
     Box(
