@@ -93,7 +93,8 @@ class DebridSettingsDataStore @Inject constructor(
                     stored = prefs[preferredResolverProviderIdKey],
                     torboxApiKey = prefs[torboxApiKeyKey] ?: "",
                     premiumizeApiKey = prefs[premiumizeApiKeyKey] ?: "",
-                    realDebridApiKey = prefs[realDebridApiKeyKey] ?: ""
+                    realDebridApiKey = prefs[realDebridApiKeyKey] ?: "",
+                     easyDebridApiKey = prefs[easyDebridApiKeyKey] ?: ""
                 ),
                 instantPlaybackPreparationLimit = normalizeDebridInstantPlaybackPreparationLimit(
                     prefs[instantPlaybackPreparationLimitKey] ?: 0
@@ -150,7 +151,8 @@ class DebridSettingsDataStore @Inject constructor(
                 stored = prefs[preferredResolverProviderIdKey],
                 torboxApiKey = prefs[torboxApiKeyKey] ?: "",
                 premiumizeApiKey = prefs[premiumizeApiKeyKey] ?: "",
-                realDebridApiKey = prefs[realDebridApiKeyKey] ?: ""
+                realDebridApiKey = prefs[realDebridApiKeyKey] ?: "",
+                     easyDebridApiKey = prefs[easyDebridApiKeyKey] ?: ""
             )
             prefs[preferredResolverProviderIdKey] = preferred
         }
@@ -315,12 +317,14 @@ class DebridSettingsDataStore @Inject constructor(
         stored: String?,
         torboxApiKey: String,
         premiumizeApiKey: String,
-        realDebridApiKey: String
+        realDebridApiKey: String,
+        easyDebridApiKey: String
     ): String {
         val connected = listOf(
             DebridProviders.TORBOX_ID to torboxApiKey,
             DebridProviders.PREMIUMIZE_ID to premiumizeApiKey,
-            DebridProviders.REAL_DEBRID_ID to realDebridApiKey
+            DebridProviders.REAL_DEBRID_ID to realDebridApiKey,
+            DebridProviders.EASY_DEBRID_ID to easyDebridApiKey
         ).mapNotNull { (id, key) ->
             DebridProviders.byId(id)
                 ?.takeIf { provider -> provider.visibleInUi && key.isNotBlank() }

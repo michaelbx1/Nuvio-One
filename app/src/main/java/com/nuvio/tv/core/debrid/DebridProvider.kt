@@ -141,7 +141,7 @@ object DebridProviders {
     }
 
     fun configuredSourceNames(settings: DebridSettings): List<String> {
-        return configuredServices(settings).map { instantName(it.provider.id) }
+        return configuredResolverServices(settings).map { instantName(it.provider.id) }
     }
 
     private fun String?.toFallbackDisplayName(): String {

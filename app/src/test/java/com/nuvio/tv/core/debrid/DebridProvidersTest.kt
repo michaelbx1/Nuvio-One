@@ -17,8 +17,17 @@ class DebridProvidersTest {
 
         val services = DebridProviders.configuredServices(settings)
 
-        assertEquals(listOf(DebridProviders.Torbox), services.map { it.provider })
+        assertEquals(listOf(DebridProviders.Torbox, DebridProviders.RealDebrid), services.map { it.provider })
         assertTrue(DebridProviders.isVisible(DebridProviders.TORBOX_ID))
-        assertFalse(DebridProviders.isVisible(DebridProviders.REAL_DEBRID_ID))
+        assertTrue(DebridProviders.isVisible(DebridProviders.REAL_DEBRID_ID))
+    }
+    @Test
+    fun `cloud only accounts do not become preferred stream resolvers`() {
+        val settings = DebridSettings(allDebridApiKey = "ad", putIoApiKey = "pi",
+            easyDebridApiKey = "ed", preferredResolverProviderId = DebridProviders.PUT_IO_ID)
+        assertEquals(DebridProviders.EasyDebrid, DebridProviders.preferredResolverService(settings)?.provider)
+        assertEquals(listOf("EasyDebrid Instant"), DebridProviders.configuredSourceNames(settings))
+        assertTrue(settings.hasCloudLibraryProvider)
+        assertFalse(DebridProviders.PutIo.supports(DebridProviderCapability.ClientResolve))
     }
 }
