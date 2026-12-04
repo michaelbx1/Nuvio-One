@@ -70,7 +70,10 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Test updater and build fullDebug APK
-        run: ./gradlew :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' :app:assembleFullDebug -PnuvioDeviceEdition=${{ matrix.edition }} --stacktrace
+        run: |
+          ./gradlew :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' -PnuvioDeviceEdition=${{ matrix.edition }} --max-workers=2 --stacktrace
+          ./gradlew --stop
+          ./gradlew :app:assembleFullDebug -PnuvioDeviceEdition=${{ matrix.edition }} '-Dorg.gradle.jvmargs=-Xmx8192m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' --max-workers=2 --no-daemon --stacktrace
 
       - name: Stage edition APK
         run: |
