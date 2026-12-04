@@ -3,6 +3,15 @@ package com.nuvio.tv.ui.screens
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import com.nuvio.tv.BuildConfig
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,8 +79,9 @@ fun ExperienceModeSelectionScreen(
     val coroutineScope = rememberCoroutineScope()
     val essentialFocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) {
-        essentialFocusRequester.requestFocus()
+    val mobileEdition = BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
+    LaunchedEffect(mobileEdition) {
+        if (!mobileEdition) essentialFocusRequester.requestFocus()
     }
 
     fun choose(mode: ExperienceMode) {
@@ -79,6 +89,43 @@ fun ExperienceModeSelectionScreen(
             viewModel.choose(mode)
             onContinue(mode)
         }
+    }
+
+    if (mobileEdition) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth()
+                    .verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.experience_mode_choose_title),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                    color = NuvioTheme.colors.TextPrimary
+                )
+                Text(
+                    text = stringResource(R.string.experience_mode_choose_subtitle),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = NuvioTheme.colors.TextSecondary
+                )
+                MobileExperienceModeCard(
+                    title = stringResource(R.string.experience_mode_essential),
+                    subtitle = stringResource(R.string.experience_mode_essential_card_subtitle),
+                    icon = Icons.Default.VideoSettings,
+                    onClick = { choose(ExperienceMode.ESSENTIAL) }
+                )
+                MobileExperienceModeCard(
+                    title = stringResource(R.string.experience_mode_advanced),
+                    subtitle = stringResource(R.string.experience_mode_advanced_card_subtitle),
+                    icon = Icons.Default.Tune,
+                    onClick = { choose(ExperienceMode.ADVANCED) }
+                )
+            }
+        }
+        return
     }
 
     Box(
@@ -187,6 +234,32 @@ private fun ExperienceModeCard(
                     color = NuvioTheme.colors.TextSecondary
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun MobileExperienceModeCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(NuvioTheme.radii.md)
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp)
+            .background(NuvioTheme.colors.BackgroundCard, shape)
+            .border(1.dp, NuvioTheme.colors.Border, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = NuvioTheme.colors.TextSecondary)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = NuvioTheme.colors.TextPrimary)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = NuvioTheme.colors.TextSecondary)
         }
     }
 }
