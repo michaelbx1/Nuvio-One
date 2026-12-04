@@ -134,7 +134,7 @@ internal fun MDBListSettingsBody(
             RatingOrderItem(
                 provider = provider,
                 checked = isRatingProviderEnabled(uiState, provider),
-                enabled = uiState.enabled
+                enabled = uiState.enabled || provider == "anilist"
             )
         }
     }
@@ -574,6 +574,7 @@ private fun ratingProviderLabel(provider: String): String = when (provider) {
     "letterboxd" -> "Letterboxd"
     "metacritic" -> "Metacritic"
     "metacriticuser" -> "Metacritic Users"
+    "anilist" -> "AniList community rating"
     "mal" -> "MyAnimeList"
     else -> provider.replaceFirstChar { it.uppercase() }
 }
@@ -587,6 +588,7 @@ private fun isRatingProviderEnabled(state: MDBListSettingsUiState, provider: Str
     "letterboxd" -> state.showLetterboxd
     "metacritic" -> state.showMetacritic
     "metacriticuser" -> state.showMetacriticUser
+    "anilist" -> state.showAniListCommunity
     "mal" -> state.showMal
     else -> false
 }
@@ -600,6 +602,7 @@ private fun toggleEventForProvider(provider: String, enabled: Boolean): MDBListS
     "letterboxd" -> MDBListSettingsEvent.ToggleLetterboxd(enabled)
     "metacritic" -> MDBListSettingsEvent.ToggleMetacritic(enabled)
     "metacriticuser" -> MDBListSettingsEvent.ToggleMetacriticUser(enabled)
+    "anilist" -> MDBListSettingsEvent.ToggleAniListCommunity(enabled)
     "mal" -> MDBListSettingsEvent.ToggleMal(enabled)
     else -> null
 }

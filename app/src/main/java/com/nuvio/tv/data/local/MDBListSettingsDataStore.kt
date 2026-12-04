@@ -33,6 +33,7 @@ class MDBListSettingsDataStore @Inject constructor(
     private val showAudienceKey = booleanPreferencesKey("mdblist_show_audience")
     private val showMetacriticKey = booleanPreferencesKey("mdblist_show_metacritic")
     private val showMetacriticUserKey = booleanPreferencesKey("mdblist_show_metacritic_user")
+    private val showAniListCommunityKey = booleanPreferencesKey("ratings_show_anilist_community")
     private val showMalKey = booleanPreferencesKey("mdblist_show_mal")
     private val showOnHeroKey = booleanPreferencesKey("mdblist_show_on_hero")
     private val ratingOrderKey = stringPreferencesKey("mdblist_rating_order")
@@ -50,6 +51,7 @@ class MDBListSettingsDataStore @Inject constructor(
                 showAudience = prefs[showAudienceKey] ?: true,
                 showMetacritic = prefs[showMetacriticKey] ?: true,
                 showMetacriticUser = prefs[showMetacriticUserKey] ?: false,
+                showAniListCommunity = prefs[showAniListCommunityKey] ?: false,
                 showMal = prefs[showMalKey] ?: true,
                 showOnHero = prefs[showOnHeroKey] ?: false,
                 ratingOrder = (prefs[ratingOrderKey]?.split(",")?.filter { it in MDBListSettings.DEFAULT_RATING_ORDER }.orEmpty() + MDBListSettings.DEFAULT_RATING_ORDER).distinct()
@@ -95,6 +97,10 @@ class MDBListSettingsDataStore @Inject constructor(
 
     suspend fun setShowMetacriticUser(enabled: Boolean) {
         store().edit { it[showMetacriticUserKey] = enabled }
+    }
+
+    suspend fun setShowAniListCommunity(enabled: Boolean) {
+        store().edit { it[showAniListCommunityKey] = enabled }
     }
 
     suspend fun setShowMal(enabled: Boolean) {

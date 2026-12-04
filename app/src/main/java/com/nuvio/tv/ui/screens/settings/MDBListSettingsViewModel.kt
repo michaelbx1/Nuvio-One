@@ -51,13 +51,13 @@ class MDBListSettingsViewModel @Inject constructor(
             combine(dataStore.settings, authStore.state) { settings, auth ->
                 settings to auth.isAuthenticated
             }.collectLatest { (settings, isConnected) ->
-                if (!settings.enabled && ratingDraftOrder != null) {
+                if (!settings.enabled && !settings.showAniListCommunity && ratingDraftOrder != null) {
                     ratingDraftOrder = null
                     ratingMoveBaseline = null
                 }
                 val observedOrder = settings.ratingOrder.distinct()
                 val resolvedOrder = resolveObservedRatingOrder(observedOrder)
-                val currentMovingKey = if (settings.enabled && ratingDraftOrder != null) {
+                val currentMovingKey = if ((settings.enabled || settings.showAniListCommunity) && ratingDraftOrder != null) {
                     _uiState.value.movingRatingKey?.takeIf { it in resolvedOrder }
                 } else {
                     null
@@ -87,6 +87,7 @@ class MDBListSettingsViewModel @Inject constructor(
             is MDBListSettingsEvent.ToggleAudience -> update { dataStore.setShowAudience(event.enabled) }
             is MDBListSettingsEvent.ToggleMetacritic -> update { dataStore.setShowMetacritic(event.enabled) }
             is MDBListSettingsEvent.ToggleMetacriticUser -> update { dataStore.setShowMetacriticUser(event.enabled) }
+            is MDBListSettingsEvent.ToggleAniListCommunity -> update { dataStore.setShowAniListCommunity(event.enabled) }
             is MDBListSettingsEvent.ToggleMal -> update { dataStore.setShowMal(event.enabled) }
             is MDBListSettingsEvent.ToggleShowOnHero -> update { dataStore.setShowOnHero(event.enabled) }
         }
@@ -95,7 +96,7 @@ class MDBListSettingsViewModel @Inject constructor(
     fun enterRatingMoveMode(provider: String) {
         val currentState = _uiState.value
         val current = currentState.ratingOrder
-        if (!currentState.enabled || current.size <= 1 || provider !in current) return
+        if ((!currentState.enabled && provider != "anilist") || current.size <= 1 || provider !in current) return
         ratingMoveBaseline = current
         ratingDraftOrder = current
         _uiState.update { it.copy(movingRatingKey = provider) }
@@ -240,6 +241,7 @@ data class MDBListSettingsUiState(
     val showMetacritic: Boolean = true,
     val showMal: Boolean = true,
     val showMetacriticUser: Boolean = false,
+    val showAniListCommunity: Boolean = false,
     val showOnHero: Boolean = false,
     val ratingOrder: List<String> = com.nuvio.tv.domain.model.MDBListSettings.DEFAULT_RATING_ORDER,
     val movingRatingKey: String? = null
@@ -256,6 +258,7 @@ data class MDBListSettingsUiState(
         showMetacritic = settings.showMetacritic,
         showMal = settings.showMal,
         showMetacriticUser = settings.showMetacriticUser,
+        showAniListCommunity = settings.showAniListCommunity,
         showOnHero = settings.showOnHero,
         ratingOrder = settings.ratingOrder
     )
@@ -271,6 +274,7 @@ sealed class MDBListSettingsEvent {
     data class ToggleAudience(val enabled: Boolean) : MDBListSettingsEvent()
     data class ToggleMetacritic(val enabled: Boolean) : MDBListSettingsEvent()
     data class ToggleMetacriticUser(val enabled: Boolean) : MDBListSettingsEvent()
+    data class ToggleAniListCommunity(val enabled: Boolean) : MDBListSettingsEvent()
     data class ToggleMal(val enabled: Boolean) : MDBListSettingsEvent()
     data class ToggleShowOnHero(val enabled: Boolean) : MDBListSettingsEvent()
 }

@@ -1,6 +1,7 @@
 package com.nuvio.tv.data.repository
 
 import com.nuvio.tv.core.tmdb.TmdbService
+import com.nuvio.tv.data.anilist.AniListCommunityRating
 import com.nuvio.tv.data.local.MDBListSettingsDataStore
 import com.nuvio.tv.data.mdblist.MdbListRatingsClient
 import com.nuvio.tv.data.mdblist.MdbListRatingsDiskCache
@@ -76,16 +77,16 @@ class MDBListRepository internal constructor(
         fallbackItemType: String
     ): MDBListRatingsResult? {
         val settings = settingsDataStore.settings.first()
-        if (!settings.enabled) return null
-
-        val credential = api.credential(settings.apiKey) ?: return null
-
-        if (!settings.hasEnabledProviders()) return null
-
+        val aniList = if (settings.showAniListCommunity) {
+            AniListCommunityRating.lookup(meta.id) ?: if (fallbackItemId != meta.id)
+                AniListCommunityRating.lookup(fallbackItemId) else null
+        } else null
+        val credential = if (settings.enabled && settings.hasEnabledProviders()) api.credential(settings.apiKey) else null
         val mediaType = normalizeMediaType(meta.apiType.ifBlank { fallbackItemType })
-        val ref = resolveMediaRef(meta, fallbackItemId, fallbackItemType, mediaType) ?: return null
+        val ref = if (credential != null) resolveMediaRef(meta, fallbackItemId, fallbackItemType, mediaType) else null
 
-        val ratings = ratingsLoader.getRatings(ref.provider, ref.mediaType, ref.id, credential)?.let { allRatings ->
+        val ratings = (if (ref != null && credential != null)
+            ratingsLoader.getRatings(ref.provider, ref.mediaType, ref.id, credential) else null)?.let { allRatings ->
             MDBListRatings(
                 trakt = allRatings.trakt.takeIf { settings.showTrakt },
                 imdb = allRatings.imdb.takeIf { settings.showImdb },
@@ -99,7 +100,8 @@ class MDBListRepository internal constructor(
                 tomatoesCertified = settings.showTomatoes && allRatings.tomatoesCertified,
                 audienceCertified = settings.showAudience && allRatings.audienceCertified
             )
-        }?.takeUnless { it.isEmpty() } ?: return null
+        }.let { (it ?: MDBListRatings()).copy(aniListCommunity = aniList?.toDouble()) }
+            .takeUnless { it.isEmpty() } ?: return null
 
         return MDBListRatingsResult(ratings, hasImdbRating = ratings.imdb != null)
     }

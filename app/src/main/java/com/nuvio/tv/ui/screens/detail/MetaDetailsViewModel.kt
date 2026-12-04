@@ -1473,7 +1473,7 @@ class MetaDetailsViewModel @Inject constructor(
             state.copy(
                 mdbListRatings = ratingsResult?.ratings,
                 mdbListRatingOrder = settings.enabledRatingOrder(),
-                isMdbListRatingsActive = isMdbListActive
+                isMdbListRatingsActive = isMdbListActive || ratingsResult?.ratings?.aniListCommunity != null
             )
         }
     }

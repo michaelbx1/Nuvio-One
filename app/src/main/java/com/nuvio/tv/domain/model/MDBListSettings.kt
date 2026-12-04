@@ -13,7 +13,8 @@ data class MDBListSettings(
     val showMal: Boolean = true,
     val showOnHero: Boolean = false,
     val ratingOrder: List<String> = DEFAULT_RATING_ORDER,
-    val showMetacriticUser: Boolean = false
+    val showMetacriticUser: Boolean = false,
+    val showAniListCommunity: Boolean = false
 ) {
     fun hasEnabledProviders(): Boolean =
         showTrakt || showImdb || showTmdb || showLetterboxd ||
@@ -30,6 +31,7 @@ data class MDBListSettings(
             "audience" -> showAudience
             "metacritic" -> showMetacritic
             "metacriticuser" -> showMetacriticUser
+            "anilist" -> showAniListCommunity
             "mal" -> showMal
             else -> false
         }
@@ -38,7 +40,7 @@ data class MDBListSettings(
     companion object {
         val DEFAULT_RATING_ORDER = listOf(
             "imdb", "trakt", "tmdb", "tomatoes", "audience",
-            "letterboxd", "metacritic", "mal", "metacriticuser"
+            "letterboxd", "metacritic", "mal", "metacriticuser", "anilist"
         )
     }
 }

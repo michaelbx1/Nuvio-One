@@ -63,6 +63,7 @@ private fun RatingBadge(
         verticalAlignment = Alignment.CenterVertically
     ) {
         when (provider) {
+            "anilist" -> Text(text = "AniList", style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color(0xFF3DB4F2))
             "audience" -> {
                 Image(
                     painter = painterResource(
@@ -128,12 +129,14 @@ private fun getRatingValue(ratings: MDBListRatings, provider: String): Double? =
     "audience" -> ratings.audience
     "metacritic" -> ratings.metacritic
     "metacriticuser" -> ratings.metacriticUser
+    "anilist" -> ratings.aniListCommunity
     "mal" -> ratings.mal
     else -> null
 }
 
 private fun formatMDBListRating(provider: String, rating: Double): String {
     return when (provider) {
+        "anilist" -> "${rating.toInt()}%"
         "metacriticuser" -> String.format("%.1f/10", rating)
         "imdb", "tmdb", "letterboxd" -> String.format("%.1f", rating)
         else -> {
