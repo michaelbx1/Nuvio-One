@@ -28,6 +28,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1389,7 +1395,17 @@ open class MainActivity : ComponentActivity() {
                                 LocalNavViewModelStoreOwner provides navViewModelStoreOwner,
                                 com.nuvio.tv.livetv.ui.LocalSideMenuFit provides liveTvSettingsNow.sideMenuFit
                             ) {
-                                if (modernSidebarEnabled) {
+                                if (BuildConfig.NUVIO_DEVICE_EDITION == "mobile") {
+                                    MobileNavigationScaffold(
+                                        navController = navController,
+                                        startDestination = startDestination,
+                                        currentRoute = currentRoute,
+                                        rootRoutes = rootRoutes,
+                                        drawerItems = drawerItems,
+                                        selectedDrawerRoute = selectedDrawerRoute,
+                                        onNavigate = { optimisticRoute = it }
+                                    )
+                                } else if (modernSidebarEnabled) {
                                     ModernSidebarScaffold(
                                         longPressBackHeld = longPressBackHeld,
                                         navController = navController,
@@ -3043,4 +3059,62 @@ object LocaleCache {
 
     @Volatile
     var localeTag: String = UNSET
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun MobileNavigationScaffold(
+    navController: NavHostController,
+    startDestination: String,
+    currentRoute: String?,
+    rootRoutes: Set<String>,
+    drawerItems: List<DrawerItem>,
+    selectedDrawerRoute: String?,
+    onNavigate: (String) -> Unit
+) {
+    val liveTvFullscreen by com.nuvio.tv.livetv.ui.LiveTvFullscreen.active.collectAsState()
+    val showBar = (currentRoute in rootRoutes || currentRoute == Screen.Settings.route) &&
+        !liveTvFullscreen && !com.nuvio.tv.livetv.ui.LiveTvFullscreen.pending
+    Column(Modifier.fillMaxSize().background(NuvioTheme.colors.BackgroundCard).statusBarsPadding().navigationBarsPadding()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            CompositionLocalProvider(LocalRootContentInset provides 0.dp, LocalForkPageInset provides 0.dp) {
+                NuvioNavHost(navController, startDestination, hideBuiltInHeaders = false,
+                    discoverIsRoot = Screen.Discover.route in rootRoutes)
+            }
+            GlobalStatsOverlay()
+        }
+        if (showBar) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(28.dp)).background(Color(0xFF202024))
+                    .horizontalScroll(rememberScrollState()).padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                drawerItems.filterNot { it.isGroup }.forEach { item ->
+                    val selected = item.route == selectedDrawerRoute
+                    val glyph = item.icon ?: when (item.route) {
+                        Screen.Search.route -> Icons.Default.Search
+                        Screen.Library.route -> Icons.Default.VideoLibrary
+                        Screen.Settings.route -> Icons.Default.Settings
+                        else -> Icons.Default.GridView
+                    }
+                    Column(
+                        Modifier.widthIn(min = 62.dp).clip(RoundedCornerShape(20.dp))
+                            .background(if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+                            .clickable(role = Role.Tab) {
+                                onNavigate(item.route)
+                                navigateToDrawerRoute(navController, currentRoute, item.route)
+                            }.padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(glyph, contentDescription = item.label, modifier = Modifier.size(24.dp),
+                            tint = if (selected) Color.White else Color.LightGray)
+                        Text(item.pillLabel ?: item.label, fontSize = 11.sp, maxLines = 1,
+                            color = if (selected) Color.White else Color.LightGray)
+                    }
+                }
+            }
+        }
+    }
 }

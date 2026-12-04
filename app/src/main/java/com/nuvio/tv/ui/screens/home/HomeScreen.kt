@@ -184,6 +184,16 @@ fun HomeScreen(
             }
         }
     }
+    if (com.nuvio.tv.BuildConfig.NUVIO_DEVICE_EDITION == "mobile") {
+        MobileHomeContent(
+            uiState = uiState,
+            onDetail = onNavigateToDetailStable,
+            onResume = onContinueWatchingClickStable,
+            onLoadCatalog = viewModel::requestLazyCatalogLoad,
+            onRetry = { viewModel.onEvent(HomeEvent.OnRetry) }
+        )
+        return
+    }
     val onContinueWatchingStartFromBeginningStable = remember(onContinueWatchingStartFromBeginning) { onContinueWatchingStartFromBeginning }
     val onContinueWatchingPlayManuallyStable = remember(onContinueWatchingPlayManually) { onContinueWatchingPlayManually }
     val onNavigateToCatalogSeeAllStable = remember(onNavigateToCatalogSeeAll) { onNavigateToCatalogSeeAll }
