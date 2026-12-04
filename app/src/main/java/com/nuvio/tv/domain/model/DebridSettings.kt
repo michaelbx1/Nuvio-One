@@ -23,7 +23,8 @@ data class DebridSettings(
     val streamDescriptionTemplate: String = DebridStreamFormatterDefaults.DESCRIPTION_TEMPLATE,
     val allDebridApiKey: String = "",
     val debridLinkApiKey: String = "",
-    val easyDebridApiKey: String = ""
+    val easyDebridApiKey: String = "",
+    val putIoApiKey: String = ""
 ) {
     val hasAnyApiKey: Boolean
         get() = DebridProviders.configuredServices(this).isNotEmpty()
@@ -58,6 +59,7 @@ data class DebridSettings(
             DebridProviders.ALL_DEBRID_ID -> allDebridApiKey
             DebridProviders.DEBRID_LINK_ID -> debridLinkApiKey
             DebridProviders.EASY_DEBRID_ID -> easyDebridApiKey
+            DebridProviders.PUT_IO_ID -> putIoApiKey
             else -> ""
         }
     }

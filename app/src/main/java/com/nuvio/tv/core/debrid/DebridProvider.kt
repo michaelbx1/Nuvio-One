@@ -85,7 +85,13 @@ object DebridProviders {
         capabilities = setOf(DebridProviderCapability.ClientResolve)
     )
 
-    private val registered = listOf(Torbox, Premiumize, RealDebrid, AllDebrid, DebridLink, EasyDebrid)
+    const val PUT_IO_ID = "putio"
+    val PutIo = DebridProvider(
+        id = PUT_IO_ID, displayName = "Put.io", shortName = "PI",
+        capabilities = setOf(DebridProviderCapability.CloudLibrary)
+    )
+
+    private val registered = listOf(Torbox, Premiumize, RealDebrid, AllDebrid, DebridLink, EasyDebrid, PutIo)
 
     fun all(): List<DebridProvider> = registered
 

@@ -50,6 +50,7 @@ class DebridSettingsDataStore @Inject constructor(
     private val allDebridApiKeyKey = stringPreferencesKey("all_debrid_api_key")
     private val debridLinkApiKeyKey = stringPreferencesKey("debrid_link_api_key")
     private val easyDebridApiKeyKey = stringPreferencesKey("easy_debrid_api_key")
+    private val putIoApiKeyKey = stringPreferencesKey("put_io_api_key")
     private val preferredResolverProviderIdKey = stringPreferencesKey("preferred_resolver_provider_id")
     private val instantPlaybackPreparationLimitKey = intPreferencesKey("instant_playback_preparation_limit")
     private val streamMaxResultsKey = intPreferencesKey("stream_max_results")
@@ -87,6 +88,7 @@ class DebridSettingsDataStore @Inject constructor(
                 allDebridApiKey = prefs[allDebridApiKeyKey] ?: "",
                 debridLinkApiKey = prefs[debridLinkApiKeyKey] ?: "",
                 easyDebridApiKey = prefs[easyDebridApiKeyKey] ?: "",
+                putIoApiKey = prefs[putIoApiKeyKey] ?: "",
                 preferredResolverProviderId = preferredResolverProviderId(
                     stored = prefs[preferredResolverProviderIdKey],
                     torboxApiKey = prefs[torboxApiKeyKey] ?: "",
@@ -295,6 +297,7 @@ class DebridSettingsDataStore @Inject constructor(
         DebridProviders.ALL_DEBRID_ID -> allDebridApiKeyKey
         DebridProviders.DEBRID_LINK_ID -> debridLinkApiKeyKey
         DebridProviders.EASY_DEBRID_ID -> easyDebridApiKeyKey
+        DebridProviders.PUT_IO_ID -> putIoApiKeyKey
         else -> null
     }
 
