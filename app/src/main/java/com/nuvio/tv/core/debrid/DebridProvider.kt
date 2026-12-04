@@ -81,7 +81,8 @@ object DebridProviders {
 
     const val EASY_DEBRID_ID = "easydebrid"
     val EasyDebrid = DebridProvider(
-        id = EASY_DEBRID_ID, displayName = "EasyDebrid", shortName = "ED"
+        id = EASY_DEBRID_ID, displayName = "EasyDebrid", shortName = "ED",
+        capabilities = setOf(DebridProviderCapability.ClientResolve)
     )
 
     private val registered = listOf(Torbox, Premiumize, RealDebrid, AllDebrid, DebridLink, EasyDebrid)
