@@ -31,12 +31,14 @@ import com.nuvio.tv.R
 import kotlinx.coroutines.delay
 
 /** How long a card plays its preview before it goes back to the still thumbnail. */
-private const val PREVIEW_LIMIT_MS = 30_000L
+private const val PREVIEW_DWELL_MS = 2_000L
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun YouTubeThumbnailPreview(item: YtItem, viewModel: YouTubeViewModel) {
     val context = LocalContext.current
+    val soundOn = YouTubeSettings.previewSound(context)
+    val durationMs = YouTubeSettings.previewDurationSeconds(context) * 1000L
     val owner = LocalLifecycleOwner.current
     var resumed by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     DisposableEffect(owner) {
@@ -51,7 +53,7 @@ internal fun YouTubeThumbnailPreview(item: YtItem, viewModel: YouTubeViewModel) 
     LaunchedEffect(item.videoId, resumed) {
         playable = null
         if (resumed) {
-            delay(1500)
+            delay(PREVIEW_DWELL_MS)
             playable = viewModel.previewVideo(item)
         }
     }
@@ -67,8 +69,9 @@ internal fun YouTubeThumbnailPreview(item: YtItem, viewModel: YouTubeViewModel) 
         ExoPlayer.Builder(context)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
             .build().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
-                trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+                setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), soundOn)
+                volume = if (soundOn) 1f else 0f
+                trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, !soundOn).build()
                 repeatMode = Player.REPEAT_MODE_ONE
                 setMediaItem(MediaItem.fromUri(video.url))
                 prepare()
@@ -77,7 +80,7 @@ internal fun YouTubeThumbnailPreview(item: YtItem, viewModel: YouTubeViewModel) 
     }
     // A preview that is left in view should not keep streaming (or playing sound) forever.
     LaunchedEffect(player) {
-        delay(PREVIEW_LIMIT_MS)
+        delay(durationMs)
         playable = null
     }
     DisposableEffect(player) {

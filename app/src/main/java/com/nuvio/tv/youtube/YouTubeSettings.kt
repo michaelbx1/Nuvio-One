@@ -55,6 +55,15 @@ object YouTubeSettings {
     fun videoPreviews(context: Context) = prefs(context).getBoolean(KEY_VIDEO_PREVIEWS, true)
     fun setVideoPreviews(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_VIDEO_PREVIEWS, on).apply()
 
+    val previewDurationChoices = listOf(5, 15, 30)
+    fun previewDurationSeconds(context: Context): Int =
+        prefs(context).getInt("preview_duration_seconds", 15).takeIf { it in previewDurationChoices } ?: 15
+    fun setPreviewDurationSeconds(context: Context, seconds: Int) =
+        prefs(context).edit().putInt("preview_duration_seconds", seconds.takeIf { it in previewDurationChoices } ?: 15).apply()
+    fun previewSound(context: Context) = prefs(context).getBoolean("preview_sound", false)
+    fun setPreviewSound(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean("preview_sound", on).apply()
+
     fun autoSubtitles(context: Context) = prefs(context).getBoolean(KEY_AUTO_SUBTITLES, true)
     fun setAutoSubtitles(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_AUTO_SUBTITLES, on).apply()
 

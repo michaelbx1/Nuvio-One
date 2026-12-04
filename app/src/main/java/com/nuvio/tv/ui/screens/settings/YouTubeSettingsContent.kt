@@ -61,6 +61,8 @@ internal fun YouTubeSettingsContent(
     var autoplay by remember { mutableStateOf(YouTubeSettings.autoplayNext(context)) }
     var autoSubtitles by remember { mutableStateOf(YouTubeSettings.autoSubtitles(context)) }
     var videoPreviews by remember { mutableStateOf(YouTubeSettings.videoPreviews(context)) }
+    var previewSound by remember { mutableStateOf(YouTubeSettings.previewSound(context)) }
+    var previewDuration by remember { mutableStateOf(YouTubeSettings.previewDurationSeconds(context)) }
     var sponsorAsk by remember { mutableStateOf(YouTubeSettings.sponsorAsk(context)) }
     var sponsorNotice by remember { mutableStateOf(YouTubeSettings.sponsorNotice(context)) }
     var deTitles by remember { mutableStateOf(YouTubeSettings.deArrowTitles(context)) }
@@ -165,12 +167,31 @@ internal fun YouTubeSettingsContent(
 
         SettingsGroupCard(title = stringResource(R.string.onetube_settings_playback)) {
             SettingsToggleRow(
-                title = "Thumbnail previews with sound",
+                title = "Automatic thumbnail previews",
                 subtitle = "Play a preview when you pause on a OneTube video",
                 checked = videoPreviews,
                 onToggle = {
                     videoPreviews = !videoPreviews
                     YouTubeSettings.setVideoPreviews(context, videoPreviews)
+                }
+            )
+            SettingsToggleRow(
+                title = "Preview sound",
+                subtitle = "Play sound during automatic previews",
+                checked = previewSound,
+                onToggle = {
+                    previewSound = !previewSound
+                    YouTubeSettings.setPreviewSound(context, previewSound)
+                }
+            )
+            SettingsActionRow(
+                title = "Preview duration",
+                subtitle = "Press OK to cycle through 5, 15 and 30 seconds",
+                value = "$previewDuration seconds",
+                onClick = {
+                    val choices = YouTubeSettings.previewDurationChoices
+                    previewDuration = choices[(choices.indexOf(previewDuration) + 1) % choices.size]
+                    YouTubeSettings.setPreviewDurationSeconds(context, previewDuration)
                 }
             )
             SettingsToggleRow(
