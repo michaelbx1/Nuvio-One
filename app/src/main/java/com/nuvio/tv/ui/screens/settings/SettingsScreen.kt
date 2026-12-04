@@ -114,6 +114,7 @@ import kotlin.math.roundToInt
 private enum class IntegrationSettingsSection {
     Hub,
     Debrid,
+    RatingsReviews,
     Tmdb,
     MdbList,
     AnimeSkip
@@ -1229,19 +1230,32 @@ private fun IntegrationSettingsContent(
     animeSkipFocusRequester: FocusRequester,
     autoFocusEnabled: Boolean
 ) {
+    var ratingsReturnSection by remember { mutableStateOf(IntegrationSettingsSection.Tmdb) }
     BackHandler(enabled = selectedSection != IntegrationSettingsSection.Hub) {
-        onSelectSection(IntegrationSettingsSection.Hub)
+        onSelectSection(
+            when (selectedSection) {
+                IntegrationSettingsSection.Tmdb, IntegrationSettingsSection.MdbList ->
+                    IntegrationSettingsSection.RatingsReviews
+                else -> IntegrationSettingsSection.Hub
+            }
+        )
     }
     val hubEntryFocusRequester = when (hubReturnSection) {
         IntegrationSettingsSection.Hub ->
             initialFocusRequester ?: hubFocusRequester
         IntegrationSettingsSection.Debrid -> debridFocusRequester
-        IntegrationSettingsSection.Tmdb -> tmdbFocusRequester
-        IntegrationSettingsSection.MdbList -> mdbListFocusRequester
+        IntegrationSettingsSection.RatingsReviews, IntegrationSettingsSection.Tmdb,
+        IntegrationSettingsSection.MdbList -> tmdbFocusRequester
         IntegrationSettingsSection.AnimeSkip -> animeSkipFocusRequester
     }
     val hubEntryTargetSection = hubReturnSection.takeIf {
         it != IntegrationSettingsSection.Hub
+    }?.let {
+        when (it) {
+            IntegrationSettingsSection.Tmdb, IntegrationSettingsSection.MdbList ->
+                IntegrationSettingsSection.RatingsReviews
+            else -> it
+        }
     } ?: IntegrationSettingsSection.Debrid
 
     LaunchedEffect(selectedSection, autoFocusEnabled) {
@@ -1249,6 +1263,7 @@ private fun IntegrationSettingsContent(
         val requester = when (selectedSection) {
             IntegrationSettingsSection.Hub -> hubEntryFocusRequester
             IntegrationSettingsSection.Debrid -> debridFocusRequester
+            IntegrationSettingsSection.RatingsReviews -> if (ratingsReturnSection == IntegrationSettingsSection.MdbList) mdbListFocusRequester else tmdbFocusRequester
             IntegrationSettingsSection.Tmdb -> tmdbFocusRequester
             IntegrationSettingsSection.MdbList -> mdbListFocusRequester
             IntegrationSettingsSection.AnimeSkip -> animeSkipFocusRequester
@@ -1291,26 +1306,16 @@ private fun IntegrationSettingsContent(
                                     }
                                 )
                             }
-                            item(key = "integration_hub_tmdb") {
+                            item(key = "integration_hub_ratings_reviews") {
                                 SettingsActionRow(
-                                    title = "TMDB",
-                                    subtitle = stringResource(R.string.settings_tmdb_subtitle),
+                                    title = stringResource(R.string.settings_ratings_reviews_title),
+                                    subtitle = stringResource(R.string.settings_ratings_reviews_subtitle),
                                     leadingRawIconRes = R.raw.mdblist_tmdb,
-                                    onClick = { onSelectSection(IntegrationSettingsSection.Tmdb) },
-                                    modifier = if (hubEntryTargetSection == IntegrationSettingsSection.Tmdb) {
-                                        Modifier.focusRequester(hubEntryFocusRequester)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                            }
-                            item(key = "integration_hub_mdblist") {
-                                SettingsActionRow(
-                                    title = stringResource(R.string.mdblist_title),
-                                    subtitle = stringResource(R.string.settings_mdblist_subtitle),
-                                    leadingRawIconRes = R.raw.mdblist_logo,
-                                    onClick = { onSelectSection(IntegrationSettingsSection.MdbList) },
-                                    modifier = if (hubEntryTargetSection == IntegrationSettingsSection.MdbList) {
+                                    onClick = {
+                                        ratingsReturnSection = IntegrationSettingsSection.Tmdb
+                                        onSelectSection(IntegrationSettingsSection.RatingsReviews)
+                                    },
+                                    modifier = if (hubEntryTargetSection == IntegrationSettingsSection.RatingsReviews) {
                                         Modifier.focusRequester(hubEntryFocusRequester)
                                     } else {
                                         Modifier
@@ -1332,6 +1337,53 @@ private fun IntegrationSettingsContent(
                             }
                         }
                         SettingsVerticalScrollIndicators(state = integrationHubState)
+                    }
+                }
+            }
+        }
+
+        IntegrationSettingsSection.RatingsReviews -> {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                SettingsDetailHeader(
+                    title = stringResource(R.string.settings_ratings_reviews_title),
+                    subtitle = stringResource(R.string.settings_ratings_reviews_subtitle)
+                )
+                SettingsGroupCard(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    val ratingsState = rememberLazyListState()
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            state = ratingsState,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            item(key = "ratings_tmdb") {
+                                SettingsActionRow(
+                                    title = "TMDB",
+                                    subtitle = stringResource(R.string.settings_tmdb_subtitle),
+                                    leadingRawIconRes = R.raw.mdblist_tmdb,
+                                    onClick = {
+                                        ratingsReturnSection = IntegrationSettingsSection.Tmdb
+                                        onSelectSection(IntegrationSettingsSection.Tmdb)
+                                    },
+                                    modifier = Modifier.focusRequester(tmdbFocusRequester)
+                                )
+                            }
+                            item(key = "ratings_mdblist") {
+                                SettingsActionRow(
+                                    title = stringResource(R.string.mdblist_title),
+                                    subtitle = stringResource(R.string.settings_mdblist_subtitle),
+                                    leadingRawIconRes = R.raw.mdblist_logo,
+                                    onClick = {
+                                        ratingsReturnSection = IntegrationSettingsSection.MdbList
+                                        onSelectSection(IntegrationSettingsSection.MdbList)
+                                    },
+                                    modifier = Modifier.focusRequester(mdbListFocusRequester)
+                                )
+                            }
+                        }
+                        SettingsVerticalScrollIndicators(state = ratingsState)
                     }
                 }
             }

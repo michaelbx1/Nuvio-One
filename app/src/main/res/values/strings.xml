@@ -3601,4 +3601,6 @@
     <string name="youtube_continue_unavailable">Couldn\'t open this YouTube video right now.</string>
     <string name="youtube_settings_continue_watching_on_home">Continue watching on Home</string>
     <string name="youtube_settings_continue_watching_on_home_desc">Show videos you started on the YouTube page in their own row on Nuvio\'s Home screen.</string>
+    <string name="settings_ratings_reviews_title">Ratings &amp; Reviews</string>
+    <string name="settings_ratings_reviews_subtitle">Manage ratings and metadata providers</string>
 </resources>
