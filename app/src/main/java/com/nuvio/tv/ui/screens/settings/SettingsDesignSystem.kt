@@ -10,6 +10,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import com.nuvio.tv.BuildConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
@@ -752,6 +755,20 @@ internal fun SettingsToggleRow(
     val contentAlpha = if (enabled) 1f else 0.4f
     var isFocused by remember { mutableStateOf(false) }
 
+    if (BuildConfig.NUVIO_DEVICE_EDITION == "mobile") {
+        Row(modifier.fillMaxWidth().heightIn(min = 62.dp)
+            .clip(settingsTallRowShape()).background(NuvioTheme.colors.BackgroundCard)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = { onToggle() })
+            .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha))
+                if (!subtitle.isNullOrBlank()) Text(subtitle, color = NuvioTheme.colors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(if (checked) "✓" else "○", color = NuvioTheme.colors.Primary)
+        }
+        return
+    }
+
     Card(
         onClick = {
             if (enabled) onToggle()
@@ -843,6 +860,25 @@ internal fun SettingsActionRow(
 ) {
     val contentAlpha = if (enabled) 1f else 0.4f
     var isFocused by remember { mutableStateOf(false) }
+
+    if (BuildConfig.NUVIO_DEVICE_EDITION == "mobile") {
+        Row(modifier.fillMaxWidth().heightIn(min = 62.dp)
+            .clip(settingsTallRowShape()).background(NuvioTheme.colors.BackgroundCard)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (leadingIcon != null) {
+                SettingsRowLeadingIcon(leadingIcon, enabled, false)
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, color = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha))
+                if (!subtitle.isNullOrBlank()) Text(subtitle, color = NuvioTheme.colors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                if (!value.isNullOrBlank()) Text(value, color = valueColor, style = MaterialTheme.typography.labelLarge)
+            }
+            Icon(trailingIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+        return
+    }
 
     Card(
         onClick = { if (enabled) onClick() },
