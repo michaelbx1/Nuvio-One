@@ -13,7 +13,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,6 +105,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.LocalContentFocusRequester
 import com.nuvio.tv.livetv.data.CatchupUrlBuilder
 import com.nuvio.tv.livetv.model.ChannelGroup
@@ -232,6 +232,7 @@ private fun LiveTvGuideScreenBody(
     // Full screen happens right here, TiviMate style: the same video view grows from the
     // preview window to the whole screen and back. The picture never moves to a different
     // view, which is what froze it (or left it loading) on some TVs.
+    val mobileEdition = BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
     var fullscreen by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val sportsHandoffOnOpen = remember {
@@ -621,7 +622,7 @@ private fun LiveTvGuideScreenBody(
 
     /** Leaving full screen for the guide with the preview window off: playing stops (nothing to see it in). */
     fun stopIfNoPreview() {
-        if (settings.showPreview) return
+        if (settings.showPreview && !mobileEdition) return
         stoppedKey = playback.channelKey
         viewModel.playback.stop()
     }
@@ -1202,7 +1203,36 @@ private fun LiveTvGuideScreenBody(
                 )
         ) {
             // ---------------------------------------------------------------- header
-            GuideHeader(
+            if (mobileEdition) {
+                androidx.compose.foundation.lazy.LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    item {
+                        LiveFocusRow(onClick = { groupsOpen = !groupsOpen }) {
+                            LiveText(ui.groups.firstOrNull { it.id == ui.selectedGroupId }?.title
+                                ?: stringResource(R.string.iptv_settings_live_tv))
+                        }
+                    }
+                    item {
+                        LiveFocusRow(onClick = { searchOpen = true }) {
+                            LiveText(stringResource(R.string.iptv_guide_search_channels))
+                        }
+                    }
+                    item {
+                        LiveFocusRow(onClick = { guideGearOpen = true }) {
+                            LiveText(stringResource(R.string.nav_settings))
+                        }
+                    }
+                    item {
+                        LiveFocusRow(onClick = onOpenRecordings) {
+                            LiveText(stringResource(R.string.iptv_settings_recordings))
+                        }
+                    }
+                }
+            }
+            if (!mobileEdition) GuideHeader(
                 channel = headerChannel,
                 block = headerBlock,
                 poster = headerPoster,
@@ -1237,7 +1267,7 @@ private fun LiveTvGuideScreenBody(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(start = 56.dp)
+                    .padding(start = if (mobileEdition) 8.dp else 56.dp)
             ) {
                 // As wide as the longest group name needs, up to the full width (190dp) and never
                 // below a small minimum. Based on every group, so it doesn't move while browsing.
@@ -1264,7 +1294,7 @@ private fun LiveTvGuideScreenBody(
                     label = "groupsWidth"
                 )
                 if (groupsWidth > 1.dp) androidx.compose.runtime.CompositionLocalProvider(LocalGuideScale provides guideScale(settings)) { GroupColumn(
-                    width = groupsWidth,
+                    width = if (mobileEdition) Dp.Unspecified else groupsWidth,
                     // A channel row's height minus its 2dp above and below.
                     tileHeight = guideRowHeight(settings) - 4.dp,
                     groups = when {
@@ -1383,18 +1413,18 @@ private fun LiveTvGuideScreenBody(
                         runCatching { gridFocus.requestFocus() }
                     }
                 ) }
-                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                if (!mobileEdition || !groupsOpen) Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     // ---------------------------------------------------------------- time ruler
-                    val channelColWidth = channelColumnWidth(settings)
+                    val channelColWidth = if (mobileEdition) 132.dp else channelColumnWidth(settings)
                     val programAreaWidth: Dp? = if (gridWidthPx <= 0) null
                         else with(androidx.compose.ui.platform.LocalDensity.current) { gridWidthPx.toDp() } - channelColWidth
                     // Tight rows so at least 8 channels fit even with the info panel and preview on.
-                    val rowHeight = guideRowHeight(settings)
+                    val rowHeight = if (mobileEdition) maxOf(48.dp, guideRowHeight(settings)) else guideRowHeight(settings)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(34.dp * guideScale(settings).coerceAtLeast(1f))
-                            .padding(end = 24.dp, bottom = 4.dp),
+                            .padding(end = if (mobileEdition) 8.dp else 24.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Date and time above the channels (like TiviMate), or the Unassigned filter.
@@ -1764,7 +1794,7 @@ private fun LiveTvGuideScreenBody(
                                         if (it.height != gridHeightPx) gridHeightPx = it.height
                                     },
                                     contentPadding = PaddingValues(bottom = endPadding),
-                                    userScrollEnabled = false
+                                    userScrollEnabled = mobileEdition
                                 ) {
                                     itemsIndexed(channels, key = { _, c -> c.key }) { index, ch ->
                                         androidx.compose.runtime.CompositionLocalProvider(LocalGuideScale provides guideScale(settings)) { GuideRow(
@@ -1794,6 +1824,15 @@ private fun LiveTvGuideScreenBody(
                                             reminderStarts = reminderStartsByChannel[ch.key].orEmpty(),
                                             recordingSpan = recordingUntil[ch.key],
                                             scheduledStarts = scheduledStarts[ch.key].orEmpty(),
+                                            onTouchPlay = if (mobileEdition && !visibilityMode && !reorderActive) ({
+                                                row = index
+                                                viewModel.preview(ch)
+                                                goFullscreen()
+                                            }) else null,
+                                            onTouchMenu = if (mobileEdition && !visibilityMode && !reorderActive) ({
+                                                row = index
+                                                menuTarget = MenuTarget(ch, null)
+                                            }) else null,
                                             programAreaWidth = programAreaWidth
                                         ) }
                                     }
@@ -2858,7 +2897,9 @@ private fun GuideRow(
     /** Start times of shows set to record (a red dot too). */
     scheduledStarts: Set<Long> = emptySet(),
     /** Width of the shows part of the row, measured once for the whole guide (null: measure here). */
-    programAreaWidth: Dp? = null
+    programAreaWidth: Dp? = null,
+    onTouchPlay: (() -> Unit)? = null,
+    onTouchMenu: (() -> Unit)? = null
 ) {
     val windowEnd = windowStart + guideWindowMs(settings)
     val cellShape = RoundedCornerShape(liveCorner())
@@ -2868,7 +2909,13 @@ private fun GuideRow(
             .height(rowHeight)
             .padding(vertical = 2.dp)
             .graphicsLayer { alpha = if (visible == false) 0.45f else 1f }
-            .then(if (onToggleVisibility != null) Modifier.clickable(onClick = onToggleVisibility) else Modifier)
+            .then(
+                when {
+                    onToggleVisibility != null -> Modifier.clickable(onClick = onToggleVisibility)
+                    onTouchPlay != null -> Modifier.combinedClickable(onClick = onTouchPlay, onLongClick = onTouchMenu)
+                    else -> Modifier
+                }
+            )
     ) {
         // Channel cell
         // The channel cell is never highlighted; the program under the cursor is.
@@ -3510,7 +3557,7 @@ private fun GroupColumn(
     Column(
         modifier = Modifier
             .fillMaxHeight()
-            .width(width)
+            .then(if (width == Dp.Unspecified) Modifier.fillMaxWidth() else Modifier.width(width))
             .padding(end = 8.dp, bottom = 12.dp)
             .onPreviewKeyEvent { e ->
                 if (hiddenPending != null) {

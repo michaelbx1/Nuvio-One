@@ -58,6 +58,7 @@ fun NuvioDialog(
     backgroundContent: @Composable BoxScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val mobileEdition = com.nuvio.tv.BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
     var isReady by remember { mutableStateOf(!suppressFirstKeyUp) }
     val maxDialogHeight = (LocalConfiguration.current.screenHeightDp.dp - NuvioTheme.spacing.xxxl).coerceAtLeast(320.dp)
     val containerShape = RoundedCornerShape(containerCornerRadius)
@@ -100,7 +101,7 @@ fun NuvioDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(contentPadding),
+                    .padding(if (mobileEdition) minOf(contentPadding, 16.dp) else contentPadding),
                 verticalArrangement = Arrangement.spacedBy(contentSpacing)
             ) {
                 if (title.isNotBlank()) {
@@ -112,7 +113,7 @@ fun NuvioDialog(
                         color = NuvioTheme.colors.TextPrimary,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = titleTextAlign,
-                        maxLines = 1,
+                        maxLines = if (mobileEdition) 3 else 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

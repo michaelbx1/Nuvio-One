@@ -845,6 +845,7 @@ internal fun SportsChannelRow(
     copies: List<ChannelMatch> = emptyList(),
     onClick: () -> Unit
 ) {
+    val mobileEdition = com.nuvio.tv.BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
     var focused by remember { mutableStateOf(false) }
     val accent = NuvioTheme.colors.Secondary
     val ink = Color.White
@@ -872,7 +873,7 @@ internal fun SportsChannelRow(
                         Spacer(Modifier.width(7.dp))
                         LiveText(
                             src,
-                            modifier = Modifier.widthIn(max = 150.dp)
+                            modifier = Modifier.widthIn(max = if (mobileEdition) 88.dp else 150.dp)
                                 .background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(5.dp))
                                 .padding(horizontal = 6.dp, vertical = 1.dp),
                             color = Color(0xFFC9CCD6), size = 9.sp, weight = FontWeight.Bold, maxLines = 1
@@ -892,6 +893,7 @@ internal fun SportsChannelRow(
             }
             Spacer(Modifier.width(8.dp))
             when {
+                mobileEdition && !playing -> Unit
                 playing -> SportsBadge("▶ PLAYING", accent, NuvioTheme.colors.OnSecondary)
                 m.sure -> SportsBadge("SHOWING IT", accent, NuvioTheme.colors.OnSecondary)
                 else -> LiveText(

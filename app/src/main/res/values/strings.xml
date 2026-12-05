@@ -3603,4 +3603,6 @@
     <string name="youtube_settings_continue_watching_on_home_desc">Show videos you started on the YouTube page in their own row on Nuvio\'s Home screen.</string>
     <string name="settings_ratings_reviews_title">Ratings &amp; Reviews</string>
     <string name="settings_ratings_reviews_subtitle">Manage ratings and metadata providers</string>
+    <string name="auth_qr_open_browser">Open sign-in page</string>
+    <string name="auth_qr_no_browser">No browser is available to open the sign-in page.</string>
 </resources>

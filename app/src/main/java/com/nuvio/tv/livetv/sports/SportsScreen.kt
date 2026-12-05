@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -229,7 +232,7 @@ fun SportsScreen(
     var rowsReturning by remember { mutableStateOf(false) }
 
     // ---- the video window: the shared player, shown where the page puts its slot
-    val videoOn = settings.videoWindow && hasChannels
+    val videoOn = BuildConfig.NUVIO_DEVICE_EDITION != "mobile" && settings.videoWindow && hasChannels
     var playerRef by remember { mutableStateOf<androidx.media3.common.Player?>(null) }
     DisposableEffect(videoOn) {
         if (videoOn) playerRef = viewModel.attachPlayer()
@@ -603,7 +606,8 @@ private fun SportsHub(
     val sections = pageData?.sections ?: remember {
         DaySections(emptyList(), emptyList(), emptyList(), emptyList(), 0)
     }
-    val columns = if (videoOn) 1 else 2
+    val mobileEdition = BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
+    val columns = if (videoOn || mobileEdition) 1 else 2
 
     // All Events: a bar above the games says how many leagues show (and how many you've hidden);
     // OK on it opens the list to turn leagues on and off.
@@ -895,7 +899,7 @@ private fun SportsHub(
             }
         }
     } else {
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 36.dp, top = 20.dp, bottom = 26.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = if (mobileEdition) 12.dp else 56.dp, end = if (mobileEdition) 12.dp else 36.dp, top = 20.dp, bottom = if (mobileEdition) 8.dp else 26.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LiveText(stringResource(R.string.iptv_sports_title), size = 26.sp, weight = FontWeight.Black)
                 Spacer(Modifier.width(14.dp))
@@ -907,7 +911,7 @@ private fun SportsHub(
             list(Modifier.weight(1f))
         }
     }
-    LiveText(
+    if (!mobileEdition) LiveText(
         if (videoOn) "OK: game info  ·  Hold OK: watch it in the window" else "OK: game info  ·  Hold OK: watch it",
         color = NuvioTheme.colors.TextTertiary, size = 10.sp,
         modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
@@ -1319,6 +1323,7 @@ private fun GamePage(
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
+    val mobileEdition = BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
     val context = androidx.compose.ui.platform.LocalContext.current
     // A team's card: Up to the teams at the top, OK on one.
     var cardTeam by remember(ev.id) { mutableStateOf<TeamInfo?>(null) }
@@ -1422,7 +1427,7 @@ private fun GamePage(
     val regionFocus = remember(ev.id) { FocusRequester() }
     val top: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-            LiveText("‹  $backLabel", color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Bold)
+            LiveText("‹  $backLabel", modifier = if (mobileEdition) Modifier.clickable(onClick = onClose).padding(vertical = 12.dp) else Modifier, color = SportsLook.Dim, size = 12.sp, weight = FontWeight.Bold)
             Spacer(Modifier.width(10.dp))
             LiveText(listOfNotNull(league?.name, ev.subtitle?.takeIf { sides.size == 2 }).joinToString(" · "), color = SportsLook.Dim, size = 12.sp)
         }
@@ -1513,6 +1518,8 @@ private fun GamePage(
         }
         Spacer(Modifier.height(6.dp))
     }
+    // Show each provider as an actionable channel on mobile.
+    val selectableRows = if (mobileEdition) shownRows.flatten().map { listOf(it) } else shownRows
     val channels: @Composable () -> Unit = {
         if (ev.state == GameState.POST) replaysBlock()
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1534,7 +1541,7 @@ private fun GamePage(
                 verticalArrangement = Arrangement.spacedBy(7.dp),
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
             ) {
-                itemsIndexed(shownRows, key = { _, g -> SportsMatcher.copyKey(g[0].channel).ifBlank { g[0].channel.key } }) { i, g ->
+                itemsIndexed(selectableRows, key = { _, g -> g.first().channel.key }) { i, g ->
                     val m = g[0]
                     SportsChannelRow(
                         m = m,
@@ -1711,7 +1718,19 @@ private fun GamePage(
     }
 
     val panels = gameExtrasPanels(ev, extras, settings, onTable = onTable)
-    if (videoOn) {
+    if (mobileEdition) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            top()
+            channels()
+            details()
+            panels.forEach { panel ->
+                ExtrasRow(listOf(panel), Modifier.fillMaxWidth().height(220.dp))
+            }
+        }
+    } else if (videoOn) {
         // Two under the channels, the third under the video and the score.
         Row(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp)) {
             Column(Modifier.width(LIST_WIDTH).fillMaxHeight()) {

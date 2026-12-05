@@ -168,6 +168,18 @@ fun NuvioTextField(
     /** Optional URL prefix outside the editable value; an empty string keeps the same input layout. */
     prefixText: String? = null
 ) {
+    if (com.nuvio.tv.BuildConfig.NUVIO_DEVICE_EDITION == "mobile") {
+        androidx.compose.material3.OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = if (focusRequester != null) modifier.focusRequester(focusRequester) else modifier,
+            placeholder = { androidx.compose.material3.Text(placeholder) },
+            prefix = prefixText?.let { prefix -> { androidx.compose.material3.Text(prefix) } },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = imeAction)
+        )
+        return
+    }
     var isEditing by remember { mutableStateOf(false) }
     val textFieldFocusRequester = remember { FocusRequester() }
     val surfaceFocusRequester = focusRequester ?: remember { FocusRequester() }

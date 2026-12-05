@@ -101,9 +101,6 @@ fun AuthQrSignInScreen(
     val isOnboardingMode = onContinue != null
     val useEmailLogin = viewModel.usesEmailPasswordLogin
     val useQrLogin = !useEmailLogin
-    val isApproved = remember(uiState.qrLoginStatus) {
-        uiState.qrLoginStatus?.contains("approved", ignoreCase = true) == true
-    }
     var onboardingTransitionHandled by remember(isOnboardingMode) { mutableStateOf(false) }
     var exitRequested by remember { mutableStateOf(false) }
     var showSignOutConfirmation by remember { mutableStateOf(false) }
@@ -155,12 +152,6 @@ fun AuthQrSignInScreen(
     LaunchedEffect(isSignedIn) {
         if (useQrLogin && isSignedIn && !uiState.qrLoginCode.isNullOrBlank()) {
             viewModel.clearQrLoginSession()
-        }
-    }
-
-    LaunchedEffect(isApproved, uiState.isLoading) {
-        if (useQrLogin && isApproved && !uiState.isLoading) {
-            viewModel.exchangeQrLogin()
         }
     }
 
@@ -597,6 +588,22 @@ private fun AuthQrCodeBlock(
         expiresAtMillis = uiState.qrLoginExpiresAtMillis,
         isLoading = uiState.isLoading
     )
+
+    if (BuildConfig.NUVIO_DEVICE_EDITION == "mobile" && !uiState.isLoading) {
+        val url = uiState.qrLoginUrl?.let(Uri::parse)
+        val context = LocalContext.current
+        if (url != null && url.scheme.equals("https", ignoreCase = true) && !url.host.isNullOrBlank()) {
+            androidx.compose.material3.TextButton(onClick = {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, url))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    android.widget.Toast.makeText(context, R.string.auth_qr_no_browser, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }) {
+                Text(stringResource(R.string.auth_qr_open_browser), color = AuthTextPrimary)
+            }
+        }
+    }
 
     Spacer(modifier = Modifier.height(12.dp))
     AuthTermsAcknowledgement()

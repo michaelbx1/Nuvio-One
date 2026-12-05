@@ -3099,7 +3099,8 @@ private fun SourceFormDialog(
     var toggle2Value by remember { mutableStateOf(toggle2?.second ?: true) }
     var toggleLiveValue by remember { mutableStateOf(toggleLive?.second ?: true) }
     val firstField = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
+    val mobileEdition = com.nuvio.tv.BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
+    if (!mobileEdition) LaunchedEffect(Unit) {
         delay(80)
         runCatching { firstField.requestFocus() }
     }
@@ -3109,7 +3110,7 @@ private fun SourceFormDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 300.dp)
+                .then(if (mobileEdition) Modifier.weight(1f, fill = false) else Modifier.heightIn(max = 300.dp))
                 .verticalScroll(androidx.compose.foundation.rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
         ) {

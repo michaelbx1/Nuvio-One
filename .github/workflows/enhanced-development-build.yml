@@ -69,9 +69,15 @@ jobs:
             echo "NUVIO_RELEASE_STORE_PASSWORD=android"
           } >> "$GITHUB_ENV"
 
-      - name: Test updater and build fullDebug APK
+      - name: Test device features and build fullDebug APK
         run: |
-          ./gradlew :app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*' -PnuvioDeviceEdition=${{ matrix.edition }} --max-workers=2 --stacktrace
+          ./gradlew :app:testFullDebugUnitTest \
+            --tests 'com.nuvio.tv.updater.*' \
+            --tests 'com.nuvio.tv.core.auth.*' \
+            --tests 'com.nuvio.tv.core.qr.*' \
+            --tests 'com.nuvio.tv.livetv.*' \
+            --tests 'com.nuvio.tv.core.debrid.*' \
+            -PnuvioDeviceEdition=${{ matrix.edition }} --max-workers=2 --stacktrace
           ./gradlew --stop
           ./gradlew :app:assembleFullDebug -PnuvioDeviceEdition=${{ matrix.edition }} '-Dorg.gradle.jvmargs=-Xmx8192m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' --max-workers=2 --no-daemon --stacktrace
 

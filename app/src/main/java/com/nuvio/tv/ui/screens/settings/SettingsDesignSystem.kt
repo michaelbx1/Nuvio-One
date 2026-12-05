@@ -1237,6 +1237,19 @@ internal fun SettingsDialogActionButton(
     enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    if (BuildConfig.NUVIO_DEVICE_EDITION == "mobile") {
+        androidx.compose.material3.TextButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier,
+            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                contentColor = if (primary) NuvioTheme.colors.Secondary else NuvioTheme.colors.TextPrimary
+            )
+        ) {
+            Text(text)
+        }
+        return
+    }
     Button(
         onClick = onClick,
         enabled = enabled,
