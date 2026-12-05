@@ -6,6 +6,8 @@ import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.keepLtr
 
 import android.view.KeyEvent
+import androidx.compose.foundation.clickable
+import com.nuvio.tv.BuildConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -295,6 +297,17 @@ private fun SliderStepButton(
     val contentAlpha = if (enabled) 1f else 0.4f
     val flat = isFlatSettingsStyle()
 
+    if (BuildConfig.NUVIO_DEVICE_EDITION == "mobile") {
+        Box(
+            modifier = Modifier.size(48.dp).clip(CircleShape)
+                .background(NuvioTheme.colors.BackgroundElevated)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription, tint = NuvioTheme.colors.TextPrimary.copy(alpha = contentAlpha))
+        }
+        return
+    }
     Card(
         onClick = { if (enabled) onClick() },
         modifier = Modifier.onFocusChanged { state ->
