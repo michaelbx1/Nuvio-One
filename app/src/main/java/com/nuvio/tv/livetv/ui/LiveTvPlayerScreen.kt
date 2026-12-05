@@ -11,6 +11,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.verticalScroll
@@ -106,6 +108,7 @@ fun LiveTvPlayerScreen(
     /** The play bar's Multiview button: the normal Multiview, starting with this channel. */
     onOpenMultiview: () -> Unit = {}
 ) {
+    val mobileEdition = com.nuvio.tv.BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
     val sports: com.nuvio.tv.livetv.sports.SportsWatchViewModel = hiltViewModel()
     val sportsSettings by sports.settings.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -894,6 +897,23 @@ fun LiveTvPlayerScreen(
             )
         }
 
+        if (mobileEdition && !listVisible && !sportsGamesOpen && dialog == PlayerDialog.NONE) {
+            Box(
+                Modifier.fillMaxSize().clickable(
+                    onClickLabel = stringResource(R.string.iptv_player_toggle_controls),
+                    onClick = {
+                        if (panelFull) {
+                            closeFull()
+                            bannerVisible = false
+                        } else {
+                            panelFull = true
+                            showBanner()
+                        }
+                    }
+                )
+            )
+        }
+
         // The bottom panel: poster, the show, its timeline (live, catch-up or a pause-and-rewind
         // recording), playback buttons and quick options. Stays up while paused.
         // Only when you paused it (not while changing channel, loading or reconnecting).
@@ -1012,7 +1032,7 @@ fun LiveTvPlayerScreen(
         }
         // Sports: the game card in the top right corner while the full panel is up (OK).
         AnimatedVisibility(
-            visible = panelFull && current != null && playback.catchupTitle == null && !listVisible,
+            visible = !mobileEdition && panelFull && current != null && playback.catchupTitle == null && !listVisible,
             enter = slideInHorizontally { it } + fadeIn(),
             exit = slideOutHorizontally { it } + fadeOut(),
             modifier = Modifier.align(Alignment.TopEnd)
@@ -1024,7 +1044,7 @@ fun LiveTvPlayerScreen(
             )
         }
         AnimatedVisibility(
-            visible = (bannerVisible || panelFull || pausedNow) && current != null && (browseKey == null || panelFull),
+            visible = !mobileEdition && (bannerVisible || panelFull || pausedNow) && current != null && (browseKey == null || panelFull),
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -1248,6 +1268,41 @@ fun LiveTvPlayerScreen(
                     onFindInNuvio()
                 }
             )
+        }
+
+        if (mobileEdition && (bannerVisible || panelFull || pausedNow) && !listVisible && !sportsGamesOpen && upNext == null) {
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.85f))
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                current?.let { LiveText(it.name, maxLines = 2, color = Color.White, weight = FontWeight.Bold) }
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    PlayerTouchAction(R.string.action_back, onBack)
+                    if (current != null) {
+                        PlayerTouchAction(if (pausedNow) R.string.cd_play else R.string.cd_pause) {
+                            viewModel.playback.togglePause()
+                            showBanner()
+                        }
+                        val archive = playback.catchupTitle != null
+                        if (archive || viewModel.playback.shiftCanSeek()) {
+                            PlayerTouchAction(R.string.iptv_player_back_30) {
+                                if (archive) scrub(forward = false, repeat = 0, stepMs = 30_000L)
+                                else viewModel.playback.shiftSeekBy(-30_000)
+                                showBanner()
+                            }
+                            PlayerTouchAction(R.string.iptv_player_forward_30) {
+                                if (archive) scrub(forward = true, repeat = 0, stepMs = 30_000L)
+                                else viewModel.playback.shiftSeekBy(30_000)
+                                showBanner()
+                            }
+                        }
+                        if (backups.isNotEmpty()) {
+                            PlayerTouchAction(R.string.iptv_overlay_backups) { dialog = PlayerDialog.BACKUPS }
+                        }
+                        PlayerTouchAction(R.string.nav_settings) { openGear() }
+                    }
+                }
+            }
         }
 
         if (numberBuffer.isNotEmpty()) {
@@ -1633,6 +1688,16 @@ private fun TrackDialog(
         }
     }
     LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
+}
+
+@Composable
+private fun PlayerTouchAction(label: Int, onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(
+        onClick = onClick,
+        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White)
+    ) {
+        androidx.compose.material3.Text(stringResource(label))
+    }
 }
 
 /**

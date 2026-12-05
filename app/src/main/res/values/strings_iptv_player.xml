@@ -71,4 +71,7 @@
 
     <string name="iptv_player_provider_stopped">"The provider stopped sending this show. Try again, or skip to another point"</string>
     <string name="iptv_player_recording_failed">"This recording couldn't be played"</string>
+    <string name="iptv_player_toggle_controls">Toggle playback controls</string>
+    <string name="iptv_player_back_30">Back 30 seconds</string>
+    <string name="iptv_player_forward_30">Forward 30 seconds</string>
 </resources>
