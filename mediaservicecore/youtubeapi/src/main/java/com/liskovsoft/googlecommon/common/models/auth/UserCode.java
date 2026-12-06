@@ -5,7 +5,7 @@ import com.liskovsoft.googlecommon.common.converters.jsonpath.JsonPath;
 /**
  * Manual: https://developers.google.com/identity/protocols/oauth2/limited-input-device#success-response
  */
-public class UserCode {
+public class UserCode implements com.liskovsoft.mediaserviceinterfaces.oauth.SignInCode {
     /**
      * Example: AH-1Ng1K8lBZcrMezwnEzpZ23VwfE8Hn7HEuNL-GbQIMYrSZhBF1j3KZ-h47-bqBB4rC6-W9xG2WHM67ZGttecz_ALOZ-JoxDQ
      */
@@ -30,6 +30,21 @@ public class UserCode {
     
     @JsonPath("$.verification_url")
     private String mVerificationUrl;
+
+    @JsonPath("$.verification_uri")
+    private String mVerificationUri;
+
+    @JsonPath("$.verification_uri_complete")
+    private String mVerificationUriComplete;
+
+    @Override
+    public String getSignInCode() { return getUserCode(); }
+
+    @Override
+    public String getSignInUrl() { return mVerificationUri != null ? mVerificationUri : mVerificationUrl; }
+
+    @Override
+    public String getVerificationUriComplete() { return mVerificationUriComplete; }
 
     private String mUserCodePretty;
 

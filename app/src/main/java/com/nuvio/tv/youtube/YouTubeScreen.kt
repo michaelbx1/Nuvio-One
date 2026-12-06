@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,7 +99,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
@@ -116,6 +116,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.R
 import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.ui.screens.settings.DebugReportDialog
@@ -124,7 +125,6 @@ import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import coil3.compose.AsyncImage
-import com.nuvio.tv.core.qr.QrCodeGenerator
 
 private val YtRed = Color(0xFFFF0033)
 private val CardBg = Color(0xFF1C1C1E)
@@ -165,9 +165,10 @@ fun YouTubeScreen(
     var query by remember { mutableStateOf("") }
     // OneTube sits slightly smaller than the rest of the app, so a 1080p TV shows more cards
     // and the header/tabs stop feeling oversized. Everything inside the page scales together.
+    val mobile = BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
     val baseDensity = LocalDensity.current
     val contentDensity = remember(baseDensity) {
-        Density(baseDensity.density * YouTubeContentScale, baseDensity.fontScale)
+        if (mobile) baseDensity else Density(baseDensity.density * YouTubeContentScale, baseDensity.fontScale)
     }
 
     // Signing in happens on this page: the code shows here and the tab reloads when it's approved.
@@ -272,8 +273,8 @@ fun YouTubeScreen(
     val openNuvioSidebar = com.nuvio.tv.LocalOpenSidebar.current
     // Room for the side menu only while it is showing, plus a small edge margin. This keeps
     // the first poster clear of the rail without leaving black bands when the menu is hidden.
-    val pageStartInset = com.nuvio.tv.LocalForkPageInset.current + YouTubeEdgeInset
-    val pageEndInset = YouTubeEdgeInset
+    val pageEndInset = if (mobile) 12.dp else YouTubeEdgeInset
+    val pageStartInset = com.nuvio.tv.LocalForkPageInset.current + pageEndInset
 
     // Leaving the search behind (another tab, a card, settings) should put the magnifier back,
     // not leave a text box sitting in the header of the next page.
@@ -294,7 +295,7 @@ fun YouTubeScreen(
     }
 
     // Back goes up from a channel, playlist or search before it leaves the page.
-    BackHandler(enabled = state.subTitle == null && !showAccounts && !suggestionsOpen && !sidebarExpanded) { openNuvioSidebar() }
+    BackHandler(enabled = !mobile && state.subTitle == null && !showAccounts && !suggestionsOpen && !sidebarExpanded) { openNuvioSidebar() }
     BackHandler(enabled = state.subTitle != null) {
         viewModel.back()
         // Put focus back on the tab strip so Down can enter the restored feed. Without this,
@@ -311,6 +312,11 @@ fun YouTubeScreen(
         headerHidden = false
         headerHideSuppressedUntil = android.os.SystemClock.elapsedRealtime() + 700L
         focusHeaderAfterBack = true
+    }
+
+    BackHandler(enabled = account.requestingCode || account.code != null) {
+        signInStarted = false
+        accountViewModel.cancelSignIn()
     }
 
     LaunchedEffect(focusHeaderAfterBack, headerHidden) {
@@ -338,7 +344,29 @@ fun YouTubeScreen(
             exit = shrinkVertically(tween(200)) + fadeOut(tween(120))
         ) {
             Column {
-                Box(Modifier.fillMaxWidth().height(64.dp)) {
+                if (mobile) {
+                    MobileOneTubeHeader(
+                        title = state.subTitle ?: "OneTube",
+                        accountLabel = account.accountName ?: stringResource(
+                            if (account.signedIn) R.string.onetube_account else R.string.onetube_sign_in
+                        ),
+                        query = query,
+                        searching = searchExpanded,
+                        onSearchClick = { searchExpanded = true },
+                        onCloseSearch = { collapseSearch() },
+                        onQueryChange = { query = it; suggestionsOpen = true; viewModel.suggest(it) },
+                        onSubmit = { keyboard?.hide(); suggestionsOpen = false; viewModel.search(query) },
+                        onAccount = {
+                            if (account.signedIn) showAccounts = !showAccounts
+                            else if (!account.requestingCode && account.code == null) {
+                                signInStarted = true
+                                accountViewModel.startSignIn()
+                            }
+                        },
+                        onSettings = onOpenSettings,
+                        onDebug = { showDebugReport = true }
+                    )
+                } else Box(Modifier.fillMaxWidth().height(64.dp)) {
                     // Clock on the far left, when it's on in Settings.
                     if (YouTubeSettings.showClock(appContext)) {
                         HeaderClock(Modifier.align(Alignment.CenterStart))
@@ -657,7 +685,7 @@ fun YouTubeScreen(
             Text(it, color = YtRed, modifier = Modifier.padding(bottom = 8.dp))
         }
 
-        if (suggestionsOpen && suggestions.isNotEmpty()) {
+        if (!account.requestingCode && account.code == null && suggestionsOpen && suggestions.isNotEmpty()) {
             SuggestionList(
                 modifier = Modifier.weight(1f, fill = false),
                 items = suggestions,
@@ -778,9 +806,10 @@ private fun Content(
     val context = androidx.compose.ui.platform.LocalContext.current
     // Grids follow the "Posters per row" setting; rows are 16:9 and get their own width so
     // about four cards fit on a 1080p TV, with the next one peeking in at the edge.
-    val columnCount = YouTubeSettings.posterColumns(context)
+    val mobile = BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
+    val columnCount = if (mobile) (context.resources.configuration.screenWidthDp / 160).coerceIn(1, YouTubeSettings.posterColumns(context)) else YouTubeSettings.posterColumns(context)
     // Width in the page's own density, so a row fills the space between the two insets.
-    val screenWidthDp = context.resources.configuration.screenWidthDp / YouTubeContentScale
+    val screenWidthDp = context.resources.configuration.screenWidthDp / if (mobile) 1f else YouTubeContentScale
     // The same "Posters per row" choice drives horizontal feed rows and grids. It used to
     // affect only grids, so changing it from 5 to 3 or 4 left the Home rows looking identical.
     val rowCardWidth = run {
@@ -793,7 +822,7 @@ private fun Content(
     // The row whose cards last held focus. Re-running the vertical animate-scroll for every
     // horizontal focus move made the whole feed bounce while browsing a row.
     var lastFocusedRow by remember(state.tab, state.subTitle) { mutableStateOf(-1) }
-    val canRequestInitialFocus = needsInitialFocus && !com.nuvio.tv.LocalSidebarExpanded.current
+    val canRequestInitialFocus = BuildConfig.NUVIO_DEVICE_EDITION != "mobile" && needsInitialFocus && !com.nuvio.tv.LocalSidebarExpanded.current
     val restoreId = viewModel.lastPlayedVideoId
     val firstRowWithVideo = state.rows.indexOfFirst { row -> row.items.any { it.kind == YtKind.VIDEO } }
     val restoredRow = state.rows.indexOfFirst { row -> row.items.any { it.kind == YtKind.VIDEO && it.videoId == restoreId } }
@@ -814,7 +843,10 @@ private fun Content(
     val firstGridCardIndex = state.grid.indexOfFirst { it.kind == YtKind.VIDEO }.takeIf { it >= 0 }
         ?: if (state.grid.isNotEmpty()) 0 else -1
     when {
-        account.code != null -> SignInPanel(account, onCancelSignIn)
+        account.requestingCode || account.code != null -> Box(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) { OneTubeSignInPanel(account, onCancelSignIn) }
 
         showAccounts -> AccountsPanel(account, onSelectAccount, onAddAccount, onSignOut)
 
@@ -1137,34 +1169,6 @@ private fun ChannelsSplit(state: YtUiState, viewModel: YouTubeViewModel, onPlay:
                 )
             }
         }
-        }
-    }
-}
-
-@Composable
-private fun SignInPanel(account: YouTubeAccountState, onCancel: () -> Unit) {
-    val qr = remember(account.activateLink) {
-        account.activateLink?.let { link ->
-            runCatching { QrCodeGenerator.generate(link, 480, margin = 1).asImageBitmap() }.getOrNull()
-        }
-    }
-    Box(Modifier.fillMaxSize(), Alignment.Center) {
-        Row(horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            qr?.let {
-                Image(it, contentDescription = stringResource(R.string.onetube_qr_sign_in), modifier = Modifier.size(260.dp).clip(RoundedCornerShape(12.dp)))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(stringResource(R.string.onetube_sign_in_title), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    if (qr != null) stringResource(R.string.onetube_scan_code_hint, account.url)
-                    else stringResource(R.string.onetube_phone_code_hint, account.url),
-                    color = Color.Gray,
-                    fontSize = 16.sp
-                )
-                Text(account.code.orEmpty(), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.onetube_waiting_approval), color = Color.Gray, fontSize = 14.sp)
-                TabChip(stringResource(R.string.action_cancel), selected = false, onClick = onCancel)
-            }
         }
     }
 }

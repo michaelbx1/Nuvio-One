@@ -1,6 +1,7 @@
 package com.liskovsoft.mediaserviceinterfaces;
 
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
+import com.liskovsoft.mediaserviceinterfaces.oauth.SignInCode;
 import io.reactivex.Observable;
 
 import java.util.List;
@@ -28,5 +29,8 @@ public interface SignInService {
      * Trying to login using 2-factor authentication
      * @return user code, user should apply this code on service web page (e.g. <a href="https://yt.be/activate">https://yt.be/activate</a>)
      */
-    Observable<String> signInObserve();
+    default Observable<String> signInObserve() {
+        return signInCodeObserve().map(SignInCode::getSignInCode);
+    }
+    Observable<SignInCode> signInCodeObserve();
 }

@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [34])
+@Config(application = android.app.Application::class, sdk = [34])
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class SportsMatcherPlaybackTest {
     private val now = 1_800_000_000_000L

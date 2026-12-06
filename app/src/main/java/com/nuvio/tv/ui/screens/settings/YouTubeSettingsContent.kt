@@ -41,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.ui.theme.NuvioTheme
+import com.nuvio.tv.youtube.OneTubeSignInPanel
 import com.nuvio.tv.youtube.YouTubeAccountViewModel
 
 /** Settings → YouTube: sign in with a code from youtube.com/activate, or sign out. */
@@ -99,25 +100,8 @@ internal fun YouTubeSettingsContent(
         SettingsGroupCard(title = stringResource(R.string.onetube_settings_account)) {
             val first = if (initialFocusRequester != null) Modifier.focusRequester(initialFocusRequester) else Modifier
             when {
-                state.code != null -> {
-                    Text(
-                        text = "On your phone or computer, go to ${state.url} and enter:",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = NuvioTheme.colors.TextSecondary,
-                        modifier = Modifier.padding(vertical = NuvioTheme.spacing.sm)
-                    )
-                    Text(
-                        text = state.code.orEmpty(),
-                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                        color = NuvioTheme.colors.TextPrimary,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = NuvioTheme.spacing.sm)
-                    )
-                    SettingsActionRow(
-                        title = "Cancel",
-                        subtitle = "Waiting for you to approve on your other device",
-                        onClick = viewModel::cancelSignIn,
-                        modifier = first
-                    )
+                state.requestingCode || state.code != null -> {
+                    OneTubeSignInPanel(state, viewModel::cancelSignIn, first)
                 }
                 state.signedIn -> {
                     SettingsActionRow(

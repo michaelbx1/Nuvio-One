@@ -17,7 +17,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [34])
+@Config(application = android.app.Application::class, sdk = [34])
 class EpgBrowsingPlaybackTest {
     private lateinit var database: EpgDatabase
 

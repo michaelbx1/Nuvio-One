@@ -16,6 +16,8 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(application = android.app.Application::class, sdk = [34])
 class LiveTvImportProgressPreferencesTest {
     private lateinit var tempDir: File
     private lateinit var preferences: LiveTvPreferences
@@ -23,9 +25,11 @@ class LiveTvImportProgressPreferencesTest {
     @Before
     fun setUp() {
         tempDir = Files.createTempDirectory("live_tv_import_progress_prefs_test").toFile()
-        val context = mockk<Context>(relaxed = true) {
-            every { applicationContext } returns this
-            every { filesDir } returns tempDir
+        val base = org.robolectric.RuntimeEnvironment.getApplication()
+        val context = object : android.content.ContextWrapper(base) {
+            override fun getApplicationContext(): Context = this
+            override fun getFilesDir(): File = tempDir
+            override fun getNoBackupFilesDir(): File = tempDir
         }
         val profileManager = mockk<ProfileManager> {
             every { activeProfileId } returns MutableStateFlow(1)

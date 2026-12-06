@@ -36,6 +36,8 @@ jobs:
         env:
           LOCAL_PROPERTIES_BASE64: ${{ secrets.LOCAL_PROPERTIES_BASE64 }}
           LOCAL_DEV_PROPERTIES_BASE64: ${{ secrets.LOCAL_DEV_PROPERTIES_BASE64 }}
+          NUVIO_BACKEND_URL: ${{ secrets.NUVIO_BACKEND_URL }}
+          NUVIO_BACKEND_KEY: ${{ secrets.NUVIO_BACKEND_KEY }}
         run: |
           if [ -n "$LOCAL_PROPERTIES_BASE64" ]; then
             printf '%s' "$LOCAL_PROPERTIES_BASE64" | base64 --decode > local.properties
@@ -48,6 +50,41 @@ jobs:
           else
             touch local.dev.properties
           fi
+
+          # Keep account settings supplied in either properties file. Without overrides, use
+          # the same backend as release builds or the official public client discovery document.
+          python3 - <<'PYCONFIG'
+          import json, os, pathlib, urllib.request
+          properties = {}
+          for filename in ("local.properties", "local.dev.properties"):
+              for line in pathlib.Path(filename).read_text().splitlines():
+                  key, sep, value = line.partition("=")
+                  if sep and value.strip():
+                      properties[key.strip()] = value.strip()
+          url = properties.get("NUVIO_SUPABASE_URL") or properties.get("SUPABASE_URL")
+          key = properties.get("NUVIO_SUPABASE_ANON_KEY") or properties.get("SUPABASE_ANON_KEY")
+          if bool(url) != bool(key):
+              raise SystemExit("Provide both the account backend URL and its publishable key.")
+          if not url:
+              url = os.environ.get("NUVIO_BACKEND_URL", "").rstrip("/")
+              key = os.environ.get("NUVIO_BACKEND_KEY", "")
+              if bool(url) != bool(key):
+                  raise SystemExit("Provide both NUVIO_BACKEND_URL and NUVIO_BACKEND_KEY.")
+              if not url:
+                  url = "https://api.nuvio.tv"
+                  with urllib.request.urlopen(url + "/.well-known/nuvio", timeout=20) as response:
+                      doc = json.load(response)
+                  if (doc.get("service") != "nuvio" or doc.get("version") != 1 or
+                      doc.get("backend_url", "").rstrip("/") != url or not doc.get("capabilities", {}).get("tv_login")):
+                      raise SystemExit("Official account configuration does not support device login.")
+                  key = doc["publishable_key"]
+              if not key or any(c in url + key for c in "\r\n"):
+                  raise SystemExit("Invalid account configuration.")
+              with open("local.properties", "a") as props:
+                  print(f"\nNUVIO_SUPABASE_URL={url}\nNUVIO_SUPABASE_ANON_KEY={key}", file=props)
+                  if url != "https://api.nuvio.tv":
+                      print(f"TV_LOGIN_WEB_BASE_URL={url}/tv-login\nDEVICE_LOGIN_WEB_BASE_URL={url}/link", file=props)
+          PYCONFIG
 
       - name: Prepare CI signing config
         run: |
@@ -92,6 +129,19 @@ jobs:
             --tests 'com.nuvio.tv.updater.*' \
             --tests 'com.nuvio.tv.core.auth.*' \
             --tests 'com.nuvio.tv.core.qr.*' \
+            --tests 'com.nuvio.tv.youtube.OneTubeMobileTest' \
             --tests 'com.nuvio.tv.livetv.*' \
             --tests 'com.nuvio.tv.core.debrid.*' \
             -PnuvioDeviceEdition=${{ matrix.edition }} --max-workers=2 --stacktrace
+
+      - name: Report failing device tests
+        if: failure()
+        run: |
+          python3 - <<'PYTEST'
+          import pathlib, xml.etree.ElementTree as ET
+          for report in pathlib.Path("app/build/test-results").rglob("TEST-*.xml"):
+              for case in ET.parse(report).iter("testcase"):
+                  for failure in case.findall("failure"):
+                      print(case.get("classname"), case.get("name"))
+                      print("\n".join((failure.text or "").splitlines()[:24]))
+          PYTEST

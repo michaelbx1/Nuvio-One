@@ -18,6 +18,8 @@ import java.io.File
 import java.nio.file.Files
 
 /** All identity values in this fixture are deliberately synthetic. */
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(application = android.app.Application::class, sdk = [34])
 class StalkerSourcePersistenceTest {
     private lateinit var directory: File
     private lateinit var preferences: LiveTvPreferences
@@ -27,9 +29,11 @@ class StalkerSourcePersistenceTest {
 
     @Before fun setUp() {
         directory = Files.createTempDirectory("stalker-source-persistence").toFile()
-        val context = mockk<Context>(relaxed = true) {
-            every { applicationContext } returns this
-            every { filesDir } returns directory
+        val base = org.robolectric.RuntimeEnvironment.getApplication()
+        val context = object : android.content.ContextWrapper(base) {
+            override fun getApplicationContext(): Context = this
+            override fun getFilesDir(): File = directory
+            override fun getNoBackupFilesDir(): File = directory
         }
         val profiles = mockk<ProfileManager> { every { activeProfileId } returns MutableStateFlow(1) }
         preferences = LiveTvPreferences(context, profiles)

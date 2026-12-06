@@ -514,7 +514,7 @@ fun SettingsScreen(
                                 mobileDetail = true
                             }.padding(vertical = 18.dp, horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 section.icon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(24.dp)) }
-                                Text(section.title, modifier = Modifier.weight(1f).padding(start = 16.dp), color = NuvioTheme.colors.TextPrimary)
+                                Text(if (section.category == SettingsCategory.YOUTUBE) stringResource(R.string.onetube_settings_title) else section.title, modifier = Modifier.weight(1f).padding(start = 16.dp), color = NuvioTheme.colors.TextPrimary)
                                 Text("›", color = NuvioTheme.colors.TextSecondary)
                             }
                         }

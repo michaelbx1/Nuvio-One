@@ -1,5 +1,6 @@
 package com.liskovsoft.youtubeapi.service;
 
+import com.liskovsoft.mediaserviceinterfaces.oauth.SignInCode;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.liskovsoft.mediaserviceinterfaces.SignInService;
@@ -58,8 +59,8 @@ public class YouTubeSignInService implements SignInService {
     }
 
     @Override
-    public Observable<String> signInObserve() {
-        return mAccountManager.signInObserve();
+    public Observable<SignInCode> signInCodeObserve() {
+        return mAccountManager.signInCodeObserve();
     }
 
     public void checkAuth() {

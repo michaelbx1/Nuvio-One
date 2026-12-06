@@ -4887,7 +4887,7 @@ object LiveTvFullscreen {
     /** True while Live TV is full screen (the loading bubble stays out of the way). */
     val active = kotlinx.coroutines.flow.MutableStateFlow(false)
     val requests = kotlinx.coroutines.flow.MutableStateFlow(0)
-    @Volatile var pending = false
+    var pending by mutableStateOf(false)
     fun request() {
         pending = true
         requests.value++

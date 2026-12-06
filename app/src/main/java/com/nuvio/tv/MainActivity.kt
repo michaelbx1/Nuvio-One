@@ -2973,7 +2973,8 @@ private fun CollapsedSidebarPill(
 private fun navigateToDrawerRoute(
     navController: NavHostController,
     currentRoute: String?,
-    targetRoute: String
+    targetRoute: String,
+    restoreTabStack: Boolean = true
 ) {
     // Live TV fork: Search picked from the side menu always shows everything, even when the
     // search screen on top was opened from the guide or On Demand (their limited scope).
@@ -3000,7 +3001,7 @@ private fun navigateToDrawerRoute(
                 saveState = true
             }
             launchSingleTop = true
-            restoreState = true
+            restoreState = restoreTabStack
         }
     } catch (e: IllegalArgumentException) {
         Log.w("NuvioNavigation", "Route not found in nav graph: $targetRoute", e)
@@ -3062,6 +3063,12 @@ object LocaleCache {
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
+internal fun navigateToMobileTab(navController: NavHostController, route: String) {
+    // A OneTube stack can end in Settings after opening the gear. Its tab always opens the feed.
+    navigateToDrawerRoute(navController, navController.currentDestination?.route, route,
+        restoreTabStack = route != Screen.YouTube.route)
+}
+
 @Composable
 private fun MobileNavigationScaffold(
     navController: NavHostController,
@@ -3104,7 +3111,7 @@ private fun MobileNavigationScaffold(
                             .background(if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
                             .clickable(role = Role.Tab) {
                                 onNavigate(item.route)
-                                navigateToDrawerRoute(navController, currentRoute, item.route)
+                                navigateToMobileTab(navController, item.route)
                             }.padding(horizontal = 8.dp, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {

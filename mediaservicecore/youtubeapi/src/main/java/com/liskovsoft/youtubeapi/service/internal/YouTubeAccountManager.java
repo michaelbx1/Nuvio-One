@@ -1,5 +1,6 @@
 package com.liskovsoft.youtubeapi.service.internal;
 
+import com.liskovsoft.mediaserviceinterfaces.oauth.SignInCode;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -75,16 +76,16 @@ public class YouTubeAccountManager {
         return sInstance;
     }
 
-    public Observable<String> signInObserve() {
+    public Observable<SignInCode> signInCodeObserve() {
         return RxHelper.createLong(emitter -> {
             UserCode userCodeResult = getAuthService().getUserCode();
 
-            if (userCodeResult == null) {
+            if (userCodeResult == null || userCodeResult.getUserCode() == null || userCodeResult.getUserCode().trim().isEmpty() || userCodeResult.getDeviceCode() == null) {
                 RxHelper.onError(emitter, "User code result is empty");
                 return;
             }
 
-            emitter.onNext(userCodeResult.getUserCode());
+            emitter.onNext(userCodeResult);
 
             try {
                 AccessToken token = getAuthService().getAccessTokenWait(

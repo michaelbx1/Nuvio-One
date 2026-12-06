@@ -4,8 +4,9 @@ import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account
-import com.liskovsoft.sharedutils.prefs.GlobalPreferences
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager
+import io.reactivex.Observable
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.reactivex.disposables.Disposable
@@ -35,11 +36,20 @@ data class YouTubeAccountState(
     val accounts: List<YtAccount> = emptyList(),
     /** The code to enter at [url] while a sign-in is waiting. */
     val code: String? = null,
-    val url: String = "youtube.com/activate",
+    val url: String = "https://www.youtube.com/activate",
+    val verificationUriComplete: String? = null,
+    val requestingCode: Boolean = false,
     val error: String? = null
 ) {
     /** What a phone should open to enter the code; the code is filled in when YouTube allows it. */
-    val activateLink: String? get() = code?.let { "https://www.$url?user_code=${it.replace(" ", "-")}" }
+    val activateLink: String?
+        get() {
+            val userCode = code?.trim()?.takeIf(String::isNotEmpty) ?: return null
+            val complete = verificationUriComplete?.toHttpUrlOrNull()?.takeIf { it.isHttps }
+            if (complete != null) return complete.toString()
+            val page = url.toHttpUrlOrNull()?.takeIf { it.isHttps } ?: "https://www.youtube.com/activate".toHttpUrl()
+            return page.newBuilder().setQueryParameter("user_code", userCode.replace(' ', '-')).build().toString()
+        }
 }
 
 /** Signs in to YouTube with the TV device-code flow, switches between accounts and profiles, and signs out. */
@@ -112,18 +122,24 @@ class YouTubeAccountViewModel @Inject constructor(
 
     fun startSignIn() {
         signIn?.dispose()
-        _state.update { it.copy(error = null, code = null) }
-        signIn = signInService.signInObserve()
+        _state.update { it.copy(error = null, code = null, verificationUriComplete = null, requestingCode = true) }
+        signIn = Observable.defer { signInService.signInCodeObserve() }
             .subscribeOn(Schedulers.io())
             .subscribe(
-                { code -> _state.update { it.copy(code = code) } },
+                { challenge ->
+                    _state.update {
+                        it.copy(code = challenge.signInCode, requestingCode = false,
+                            url = challenge.signInUrl?.takeIf(String::isNotBlank) ?: "https://www.youtube.com/activate",
+                            verificationUriComplete = challenge.verificationUriComplete)
+                    }
+                },
                 { e ->
                     Log.e(TAG, "sign-in failed", e)
-                    _state.update { it.copy(code = null, error = e.message ?: "Couldn't start sign-in") }
+                    _state.update { it.copy(code = null, requestingCode = false, verificationUriComplete = null, error = e.message ?: "Couldn't start sign-in") }
                 },
                 {
                     // Approved on the other device. The new account is in this part's own set; keep a saved copy of it.
-                    _state.update { it.copy(code = null) }
+                    _state.update { it.copy(code = null, requestingCode = false, verificationUriComplete = null) }
                     runCatching { YouTubeAccountScopes.save(context, scope) }
                         .onFailure { Log.e(TAG, "couldn't save the new sign-in", it) }
                     refresh()
@@ -133,7 +149,7 @@ class YouTubeAccountViewModel @Inject constructor(
 
     fun cancelSignIn() {
         signIn?.dispose()
-        _state.update { it.copy(code = null) }
+        _state.update { it.copy(code = null, requestingCode = false, verificationUriComplete = null) }
     }
 
     /**
