@@ -180,4 +180,9 @@
     <string name="onetube_skip_prompt">"Skip %1$s?"</string>
     <string name="onetube_press_ok">"Press OK"</string>
     <string name="onetube_live_badge">"LIVE"</string>
+    <string name="onetube_preview_toggle">Thumbnail previews</string>
+    <string name="onetube_preview_sound">Preview sound</string>
+    <string name="onetube_preview_duration">Preview duration</string>
+    <string name="onetube_preview_seconds">%1$d seconds</string>
+    <string name="onetube_preview_wifi">Preview on Wi-Fi only</string>
 </resources>

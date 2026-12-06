@@ -1717,6 +1717,7 @@ private fun BackupChannelsDialog(
     startKey: String? = null,
     showGroup: Boolean = true
 ) {
+    val mobileEdition = com.nuvio.tv.BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
     val first = remember { FocusRequester() }
     val colors = NuvioTheme.colors
     val focusKey = startKey?.takeIf { k -> channels.any { it.key == k } }
@@ -1753,10 +1754,10 @@ private fun BackupChannelsDialog(
                             }
                         }
                         // Only the highlighted copy shows where it comes from and what's on.
-                        if (f) {
+                        if (f || mobileEdition) {
                             val line = listOf(ch.sourceName, ch.group.takeIf { showGroup }.orEmpty(), nowTitle(ch.key)?.let { stringResource(R.string.iptv_ge_now, it) }.orEmpty())
                                 .filter { it.isNotBlank() }.joinToString(" · ")
-                            if (line.isNotBlank()) LiveText(line, size = 9.sp, color = focusedTextColor(f), maxLines = 1)
+                            if (line.isNotBlank()) LiveText(line, size = 9.sp, color = focusedTextColor(f), maxLines = if (mobileEdition) 2 else 1)
                         }
                     }
                 }

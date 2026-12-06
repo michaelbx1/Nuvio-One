@@ -61,6 +61,10 @@ internal fun YouTubeSettingsContent(
     var autoplay by remember { mutableStateOf(YouTubeSettings.autoplayNext(context)) }
     var autoSubtitles by remember { mutableStateOf(YouTubeSettings.autoSubtitles(context)) }
     var videoPreviews by remember { mutableStateOf(YouTubeSettings.videoPreviews(context)) }
+    var previewSound by remember { mutableStateOf(YouTubeSettings.previewSound(context)) }
+    var previewSeconds by remember { mutableStateOf(YouTubeSettings.previewSeconds(context)) }
+    var previewWifiOnly by remember { mutableStateOf(YouTubeSettings.previewWifiOnly(context)) }
+    var pickingPreviewDuration by remember { mutableStateOf(false) }
     var sponsorAsk by remember { mutableStateOf(YouTubeSettings.sponsorAsk(context)) }
     var sponsorNotice by remember { mutableStateOf(YouTubeSettings.sponsorNotice(context)) }
     var deTitles by remember { mutableStateOf(YouTubeSettings.deArrowTitles(context)) }
@@ -165,7 +169,7 @@ internal fun YouTubeSettingsContent(
 
         SettingsGroupCard(title = stringResource(R.string.onetube_settings_playback)) {
             SettingsToggleRow(
-                title = "Thumbnail previews with sound",
+                title = stringResource(R.string.onetube_preview_toggle),
                 subtitle = "Play a preview when you pause on a OneTube video",
                 checked = videoPreviews,
                 onToggle = {
@@ -173,6 +177,35 @@ internal fun YouTubeSettingsContent(
                     YouTubeSettings.setVideoPreviews(context, videoPreviews)
                 }
             )
+            SettingsToggleRow(
+                title = stringResource(R.string.onetube_preview_sound),
+                subtitle = null,
+                checked = previewSound,
+                enabled = videoPreviews,
+                onToggle = {
+                    previewSound = !previewSound
+                    YouTubeSettings.setPreviewSound(context, previewSound)
+                }
+            )
+            SettingsActionRow(
+                title = stringResource(R.string.onetube_preview_duration),
+                subtitle = null,
+                value = stringResource(R.string.onetube_preview_seconds, previewSeconds),
+                onClick = { pickingPreviewDuration = true },
+                enabled = videoPreviews
+            )
+            if (com.nuvio.tv.BuildConfig.NUVIO_DEVICE_EDITION == "mobile") {
+                SettingsToggleRow(
+                    title = stringResource(R.string.onetube_preview_wifi),
+                    subtitle = null,
+                    checked = previewWifiOnly,
+                    enabled = videoPreviews,
+                    onToggle = {
+                        previewWifiOnly = !previewWifiOnly
+                        YouTubeSettings.setPreviewWifiOnly(context, previewWifiOnly)
+                    }
+                )
+            }
             SettingsToggleRow(
                 title = "Automatically select subtitles",
                 subtitle = "Start OneTube videos with your preferred subtitles when available",
@@ -516,6 +549,22 @@ internal fun YouTubeSettingsContent(
                 }
             }
         }
+    }
+
+    if (pickingPreviewDuration) {
+        SettingsSingleChoiceDialog(
+            title = stringResource(R.string.onetube_preview_duration),
+            options = YouTubeSettings.previewDurationChoices.map {
+                SettingsPickerOption(it, stringResource(R.string.onetube_preview_seconds, it))
+            },
+            selectedValue = previewSeconds,
+            onOptionSelected = {
+                previewSeconds = it
+                YouTubeSettings.setPreviewSeconds(context, it)
+                pickingPreviewDuration = false
+            },
+            onDismiss = { pickingPreviewDuration = false }
+        )
     }
 
     if (showContentRegion) {

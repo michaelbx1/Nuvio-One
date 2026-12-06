@@ -1,5 +1,8 @@
 package com.nuvio.tv.youtube
 
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.view.LayoutInflater
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -27,16 +30,18 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.R
 import kotlinx.coroutines.delay
-
-/** How long a card plays its preview before it goes back to the still thumbnail. */
-private const val PREVIEW_LIMIT_MS = 30_000L
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun YouTubeThumbnailPreview(item: YtItem, viewModel: YouTubeViewModel) {
     val context = LocalContext.current
+    val wifiOnly = BuildConfig.NUVIO_DEVICE_EDITION == "mobile" && YouTubeSettings.previewWifiOnly(context)
+    val networkAllowed = !wifiOnly || rememberPreviewWifi()
+    val sound = YouTubeSettings.previewSound(context)
+    val previewLimitMs = YouTubeSettings.previewSeconds(context) * 1_000L
     val owner = LocalLifecycleOwner.current
     var resumed by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     DisposableEffect(owner) {
@@ -48,26 +53,27 @@ internal fun YouTubeThumbnailPreview(item: YtItem, viewModel: YouTubeViewModel) 
     }
 
     var playable by remember(item.videoId) { mutableStateOf<YtPlayable?>(null) }
-    LaunchedEffect(item.videoId, resumed) {
+    LaunchedEffect(item.videoId, resumed, networkAllowed) {
         playable = null
-        if (resumed) {
-            delay(1500)
+        if (resumed && networkAllowed) {
+            delay(2_000)
             playable = viewModel.previewVideo(item)
         }
     }
     // Leaving the card stops a lookup it started, so it can't hold up the next video.
-    DisposableEffect(item.videoId) {
+    DisposableEffect(item.videoId, resumed, networkAllowed) {
         onDispose { viewModel.cancelPreview(item) }
     }
     val video = playable ?: return
-    if (!resumed) return
+    if (!resumed || !networkAllowed) return
     var ready by remember(video.url) { mutableStateOf(false) }
-    val player = remember(video.url) {
+    val player = remember(video.url, sound) {
         val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(video.headers)
         ExoPlayer.Builder(context)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
             .build().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+                setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), sound)
+                volume = if (sound) 1f else 0f
                 trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
                 repeatMode = Player.REPEAT_MODE_ONE
                 setMediaItem(MediaItem.fromUri(video.url))
@@ -76,8 +82,8 @@ internal fun YouTubeThumbnailPreview(item: YtItem, viewModel: YouTubeViewModel) 
             }
     }
     // A preview that is left in view should not keep streaming (or playing sound) forever.
-    LaunchedEffect(player) {
-        delay(PREVIEW_LIMIT_MS)
+    LaunchedEffect(player, previewLimitMs) {
+        delay(previewLimitMs)
         playable = null
     }
     DisposableEffect(player) {
@@ -126,4 +132,29 @@ internal fun YouTubeThumbnailPreview(item: YtItem, viewModel: YouTubeViewModel) 
         update = { it.player = player },
         onRelease = { it.player = null }
     )
+}
+
+@Composable
+private fun rememberPreviewWifi(): Boolean {
+    val context = LocalContext.current
+    val connectivity = remember(context) { context.getSystemService(ConnectivityManager::class.java) }
+    var connected by remember(connectivity) {
+        mutableStateOf(connectivity?.activeNetwork?.let(connectivity::getNetworkCapabilities)
+            ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true)
+    }
+    DisposableEffect(connectivity) {
+        if (connectivity == null) return@DisposableEffect onDispose { }
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                connected = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            }
+
+            override fun onLost(network: Network) {
+                connected = false
+            }
+        }
+        connectivity.registerDefaultNetworkCallback(callback)
+        onDispose { connectivity.unregisterNetworkCallback(callback) }
+    }
+    return connected
 }

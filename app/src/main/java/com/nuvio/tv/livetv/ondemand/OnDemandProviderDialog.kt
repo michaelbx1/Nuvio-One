@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,6 +90,7 @@ internal fun ProviderDetailDialog(
     onDismiss: () -> Unit,
     onPlay: (url: String, title: String, poster: String?, season: Int?, episode: Int?, episodeName: String?) -> Unit
 ) {
+    val mobileEdition = com.nuvio.tv.BuildConfig.NUVIO_DEVICE_EDITION == "mobile"
     val scope = rememberCoroutineScope()
     val info by produceState<VodInfo?>(initialValue = null, item.uid) { value = viewModel.info(item) }
     val poster by produceState<String?>(initialValue = item.icon, item.uid) { viewModel.posterFor(item)?.let { value = it } }
@@ -95,14 +98,17 @@ internal fun ProviderDetailDialog(
     val first = remember { FocusRequester() }
     LiveDialog(onDismiss = onDismiss, width = 760.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            Box(
+            if (!mobileEdition) Box(
                 modifier = Modifier.width(150.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)).background(guideSurface()),
                 contentAlignment = Alignment.Center
             ) {
                 val img = poster ?: info?.cover
                 if (!img.isNullOrBlank()) AsyncImage(model = img, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f)
+                    .then(if (mobileEdition) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            ) {
                 LiveText(OnDemandDatabase.displayTitle(item.name), size = 22.sp, weight = FontWeight.Bold, maxLines = 2)
                 val meta = listOfNotNull(
                     item.year?.toString() ?: info?.releaseDate?.take(4),
@@ -163,7 +169,7 @@ internal fun ProviderDetailDialog(
             }
         }
     }
-    LaunchedEffect(info) { delay(80); runCatching { first.requestFocus() } }
+    if (!mobileEdition) LaunchedEffect(info) { delay(80); runCatching { first.requestFocus() } }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
